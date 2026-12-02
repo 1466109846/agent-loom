@@ -26,6 +26,7 @@ It is a file-dependency graph, not a function call graph. Models are optional an
 | Four separate lookups before touching a file (constraints, callers, file role, past incidents) | One `context` call, within one byte budget | Six fixed tasks: 4 requests reduced to 1 per task, all 31 required evidence items retained |
 | Restating constraints and re-deriving decisions every session | Confirmed intents and pinned lessons in a capped opening | 800-byte opening and 2,000-byte `overview`, delivered once per session |
 | Reconstructing an interrupted task from chat history | `resume`: task, next step, evidence location | Mechanism verified end to end; savings not measured |
+| Re-identifying frameworks and declared dependencies | `stack`: supported manifest files, source paths, known name-based framework labels, and staleness | Added to this working tree; no real-project coverage or quality gain has been measured |
 | Re-deciding what a file is for | `note`: a human-reviewed role tied to a source fingerprint | Mechanism verified; savings not measured |
 
 Every answer has a hard cap: opening 800 bytes, `overview` 2,000, `context` 1,500 by default and 6,144 at most, and 1,500 for each `recall` / `resume` / `explain` / `impact` preview. A session pays a known amount instead of an open-ended file dump. These are UTF-8 byte budgets, not token counts; **direct token savings and answer-quality gains have not been measured.** The request reduction and retained-evidence results above are what the current evidence supports. See [evidence and current limits](#evidence-and-current-limits) and [design debt](docs/DESIGN.md#design-debt).
@@ -48,7 +49,7 @@ The package is **`loom-cli`**; the installed executable is **`loom`**. Do not us
 
 For a build without installation, use `cargo build --release --locked -p loom-cli`; the result is `target/release/loom` (`loom.exe` on Windows). On Windows/MSVC, build in an x64 Developer PowerShell with Visual Studio C++ Build Tools and the Windows SDK loaded. A missing `kernel32.lib` (`LNK1181`) usually means that SDK or developer environment is missing.
 
-The workspace version is `0.1.0`; there are currently no version tags. Development builds share that version: if `context --help` fails, rebuild from current source or request an updated offline package. These instructions do not assume a published registry package or release. Core operation after installation is offline; fetching build dependencies is not.
+The current download is the **`v0.1.0-rc.1` prerelease**, intended for local validation before merging this feature branch into `main`. Download the Windows ZIP and matching checksum from [GitHub Releases](https://github.com/1466109846/agent-loom/releases), then follow the [Windows download and installation guide](docs/WINDOWS-QUICKSTART.md) and bundled [MCP client setup guide](docs/MCP-SETUP.md). The ZIP contains one `loom.exe` used for both CLI and MCP stdio, the MIT license, and both guides. Core operation after installation is offline; downloading the package is not.
 
 ### Windows offline package
 
@@ -67,7 +68,7 @@ Expand-Archive -LiteralPath $zip.FullName -DestinationPath '.\loom-app' -ErrorAc
 .\loom-app\loom.exe context --help
 ```
 
-A matching sidecar detects corruption; it is **not a publisher signature**. Establish trust in the package separately. If Windows reports a missing VC runtime, request a self-contained build rather than downloading individual DLLs. The [offline guide](docs/WINDOWS-QUICKSTART.md) covers first-run checks and packaging; this README does not assume a public download exists.
+A matching sidecar detects corruption; it is **not a publisher signature**. Establish trust in the package separately. If Windows reports a missing VC runtime, request a self-contained build rather than downloading individual DLLs. The [offline guide](docs/WINDOWS-QUICKSTART.md) covers download, first-run checks and MCP setup.
 
 The examples below assume `loom` is on `PATH`. Otherwise substitute its absolute path; in PowerShell, invoke a quoted path with `&`.
 
@@ -110,7 +111,8 @@ Keep `.loom/` out of version control using `.gitignore` or the repository's loca
 
 | Need | Entry points | What matters |
 |---|---|---|
-| Preserve a decision or a hard-won lesson | `remember`, `recall`, `manage` | Recall before writing. Anchor records to files; archive or supersede obsolete conclusions rather than silently overwriting history. |
+| Preserve a decision or a hard-won lesson | `remember`, `recall`, `manage` | Recall before writing. Anchor records to files; relative paths and `path#symbol` recall anchored lessons. Saving is optional: do not duplicate facts recoverable from source/manifests. Explicit CLI `loom manage review-anchor` needs a fresh source digest and user confirmation; it leaves a review audit row and never changes memory text. |
+| Understand the project stack | `stack`, `index` | `loom stack` reports languages and declared dependencies/frameworks from supported manifests with source paths and staleness checks; the text view lists at most 64 manifests and warns when later sources are not individually verified. Declarations are not runtime proof. |
 | Plan a file change | `context`, `explain`, `impact`, `index` | Look upstream for dependencies or downstream for files that use the target. Refresh explicitly; distinguish static evidence, likely candidates and unresolved references. |
 | Establish project constraints | `intent`, `overview` | Proposals are inactive until explicitly confirmed. Importance and pinning are not confirmation. |
 | Describe a file's role | `note` | Roles have source-fingerprint baselines. Reindexing does not count as human review. |
@@ -139,7 +141,7 @@ Register the executable with arguments `['serve']` when the client launches it i
 - **[MCP 中文指南](doc/MCP/README.zh-CN.md)**
 - **[Client setup: ZCode, Claude Code, Codex, Pi and dsh](doc/MCP/clients.md)**
 
-After connecting, call `resume` and verify the reported root and project ID. An unbound project exposes only `resume`, which directs the agent to `loom guide`; it creates nothing automatically. After explicit initialization, the same server can expose all 17 tools. Reconnect if the client does not refresh its tool list. If a connection points at the wrong project, fix its root before reading or writing knowledge.
+After connecting, call `resume` and verify the reported root and project ID. An unbound project exposes only `resume`, which directs the agent to `loom guide`; it creates nothing automatically. After explicit initialization, the same server exposes 18 tools. Reconnect if the client does not refresh its tool list. If a connection points at the wrong project, fix its root before reading or writing knowledge.
 
 ### Compact English instructions for `AGENTS.md` or `CLAUDE.md`
 
@@ -152,7 +154,9 @@ Add this to the instruction file your client actually reads; client registration
 - If unbound, follow `loom guide` to initialize the intended root and index it. Ask before changing client/host configuration. Bundled guides and output are currently Chinese.
 - Before changing a file, call `context` with its root-relative target. Use mode=impact for files that reference it, or mode=explain for files it references. Preserve gaps, uncertainty and drift warnings in your conclusions.
 - Run `index` after a batch of source changes, or when a query asks for it. A snapshot-scoped miss does not prove project-wide absence.
-- Recall before remembering. Save reasons, root causes and lessons that code alone cannot explain; anchor them to relevant files. Track unfinished work with `canvas`.
+- Use `remember` optionally for reasons, root causes and lessons that source or dependency manifests cannot recover; do not duplicate those facts or force a memory for every task. `recall` accepts keywords and an exact relative anchor path or `path#symbol`. Track unfinished work with `canvas`.
+- Use `stack` to inspect indexed languages and supported declared-dependency manifests; declarations are not proof of runtime use. Reindex explicitly when needed.
+- After a source change, `manage get` shows an anchor's previous/current digest. Ask whether the lesson still applies; only after explicit approval, run `loom manage review-anchor <id> <path[#symbol]> --expected-sha <SHA256> --yes`. This audits old/new digests and time without changing memory text. Reads never confirm it; missing/unsafe files are refused.
 - Ask for explicit approval before confirming/revoking/replacing intents, reviewing file roles, moving storage, enabling/changing models, importing/exporting or deleting knowledge.
 - Never request secret values in chat or put them in command arguments or repository files. Direct the user to `loom config secret embedding` or `loom config secret rerank` when needed.
 ```
@@ -216,8 +220,9 @@ The repository separates recorded results from product goals. See the [fixed eva
 | Three frozen source samples, 120 relationship labels, 38 questions | **36 questions passed; two existing failures remain.** The separate comparison passed 198 checks; that is not 38/38 question success. Rust positive-relation recall was 26/32 in its labeled sample. |
 | Six file-change context tasks | All 31 required evidence items retained; four requests reduced to one per task. One task's text grew slightly. This measures delivery cost, not general answer quality or token savings. |
 | Windows x64, latest-feature build, models off | Recorded idle `serve` working set: 10.98–11.24 MiB. The largest of the three samples (619 managed files) indexed in a five-run median of about 2.10 s, with 20.45 MiB peak working set. These are sample-specific measurements, not resource limits. |
+| Current worktree: stack profile and anchor recall | Final release-build M01 passed all 4 checks after parser fixes; stdio listed 18 tools including `stack`. The ZCode-registered executable is still the older 17-tool build, so source protocol checks are not real-host rollout; evidence is linked from the acceptance record. |
 
-Known failures include Python `from package import ...` resolving to the package rather than the expected submodule, and standalone `recall` missing a path found only in an anchor; file-level `context` has an anchor-selection path. Rust cross-crate references and external/standard-library classification also remain incomplete.
+The **historical rev8 full evaluation** recorded Python `from package import ...` resolving to the package rather than the expected submodule, and standalone `recall` missing a path found only in an anchor. The current M01 fixture passes on the final release build, but the full 38-question suite has not been rerun. The executable registered in ZCode is still the older 17-tool build; source-protocol checks are not a real-host rollout. Rust cross-crate references and external/standard-library classification also remain incomplete.
 
 Model tests used local stub endpoints to verify protocol, sending scope and staged fallback; **real-model retrieval gains have not been established**. Similarity ranking has no relevance threshold, so a nearest result need not be useful. Windows development-machine package checks and ZCode tool calls have been exercised; clean-machine delivery, Linux/macOS distribution and other clients' full workflows still need their own evidence.
 
@@ -233,8 +238,8 @@ Result summaries and hashes are retained, but some historical per-question raw o
 
 ## Latest changes
 
+- **2026-12-02 — `v0.1.0-rc.1` prerelease:** Windows ZIP includes the CLI/MCP executable and setup guides. The candidate awaits real-client validation before merge to `main`; code-quality gains have not been measured.
 - **2026-11-27 — Bilingual documentation:** a value-first English entry point, the preserved Chinese guide, and dedicated MCP documentation.
-- **2026-11-26 — MIT license:** one license for the project and offline package.
 - **2026-11-26 — Flexible database storage:** remembered locations, a default data directory and verified database moves.
 - **2026-11-26 — Assistant-led onboarding:** bundled guides and an unbound-server setup path.
 - **2026-11-26 — Optional hybrid recall:** per-project embedding and reranking consent; keyword retrieval remains the default.

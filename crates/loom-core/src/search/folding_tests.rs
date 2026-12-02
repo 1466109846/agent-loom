@@ -66,7 +66,10 @@ fn ranks_then_folds_then_takes_top_k_and_preserves_each_original() {
     assert_eq!(wire["folded_count"], 2);
     assert_eq!(s.count().unwrap(), 4);
     let old = s.get(&id(2)).unwrap().unwrap();
-    assert_eq!((old.title, old.body), (format!("{TITLE}。"), BODY.to_owned()));
+    assert_eq!(
+        (old.title, old.body),
+        (format!("{TITLE}。"), BODY.to_owned())
+    );
 }
 
 #[test]
@@ -147,7 +150,10 @@ fn provenance_status_type_tags_and_structured_baselines_are_boundaries() {
     ] {
         let s = pair();
         s.conn
-            .execute(&format!("UPDATE memories SET {change} WHERE id=?1"), [id(2)])
+            .execute(
+                &format!("UPDATE memories SET {change} WHERE id=?1"),
+                [id(2)],
+            )
             .unwrap();
         assert_eq!(recall(&s, "核", 2).len(), 2, "{change}");
     }
@@ -190,7 +196,10 @@ fn old_rows_with_an_unreadable_type_or_tag_list_do_not_prove_equality() {
             .execute("UPDATE memories SET type='SYNTHESIS'", [])
             .unwrap();
         s.conn
-            .execute(&format!("UPDATE memories SET {change} WHERE id=?1"), [id(2)])
+            .execute(
+                &format!("UPDATE memories SET {change} WHERE id=?1"),
+                [id(2)],
+            )
             .unwrap();
         assert_eq!(recall(&s, "核", 2).len(), 2, "{change}");
     }
@@ -234,7 +243,10 @@ fn caps_listed_ids_without_spending_extra_slots_or_reading_past_the_pool() {
     );
     let wire = serde_json::to_value(&hits[0]).unwrap();
     assert_eq!(wire["folded_count"], 48);
-    assert_eq!(wire["folded_ids"], json!((2..=9).map(id).collect::<Vec<_>>()));
+    assert_eq!(
+        wire["folded_ids"],
+        json!((2..=9).map(id).collect::<Vec<_>>())
+    );
     assert!(s.get(&id(49)).unwrap().is_some());
 
     // 超过候选池，且打分与更新时间全部相同。三种入口都不能由插入顺序抢走窗口。

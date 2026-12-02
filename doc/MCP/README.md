@@ -6,7 +6,7 @@ Loom gives coding assistants project-local memory, explicit source-dependency sn
 
 Use this manual for project selection, daily work, tools, and safety boundaries. Use [Client setup](clients.md) for host-specific registration; installation and the broader CLI reference are in the [project README](../../README.md).
 
-[Start and verify](#start) · [Project isolation](#projects) · [Assistant workflow](#workflow) · [17 tools](#tools) · [Examples](#examples) · [Budgets](#budgets) · [Confirmation](#confirmation) · [Storage and privacy](#privacy) · [Troubleshooting](#troubleshooting)
+[Start and verify](#start) · [Project isolation](#projects) · [Assistant workflow](#workflow) · [18 tools](#tools) · [Examples](#examples) · [Budgets](#budgets) · [Confirmation](#confirmation) · [Storage and privacy](#privacy) · [Troubleshooting](#troubleshooting)
 
 <a id="start"></a>
 ## 1. Start and verify
@@ -51,7 +51,7 @@ Use the absolute path to the installed executable; on Linux/macOS, use an absolu
 1. Connect or reconnect Loom in the host, then call the MCP tool `resume` with `{}`.
 2. **Unbound:** only `resume` is exposed. Its diagnostic directs you to `loom guide` and includes the running executable's path. Nothing is initialized automatically. Complete the explicit CLI `init`/`index` steps in the intended project, then call `resume` again.
 3. **Bound:** verify the returned **project ID and canonical root** before reading or writing project knowledge. The root must match the workspace. If the root is omitted because it cannot fit safely in the preview, verify it locally with `loom --root <absolute-project-root> stats` rather than guessing.
-4. A successful binding exposes all **17 tools** in the [catalogue](#tools). The same process can discover the new binding and send `notifications/tools/list_changed`. If the host does not refresh its tool list, reconnect Loom or start a new session.
+4. A successful binding exposes all **18 tools** in the [catalogue](#tools). The same process can discover the new binding and send `notifications/tools/list_changed`. If the host does not refresh its tool list, reconnect Loom or start a new session.
 
 `resume` is an MCP tool, **not a CLI subcommand**. In a terminal, use `loom stats` for identity and `loom canvas list` for pending tasks. Do not substitute a fabricated CLI command for a missing tool.
 
@@ -96,7 +96,7 @@ The following optional block can be copied into a project's `AGENTS.md` or `CLAU
 Treat `code_drift`, `orphaned`, `unverified`, and age warnings as reasons to inspect the current source, not proof that a memory is wrong or still valid. “Not found in this snapshot's managed scope” does not mean “absent from the project.”
 
 <a id="tools"></a>
-## 4. Public MCP tool catalogue — 17 tools
+## 4. Public MCP tool catalogue — 18 tools
 
 Names below are the server's public names; a host may display a namespace prefix. Arguments are JSON objects, not CLI strings. Do not add `--root` or `--db` to tool arguments: project selection belongs to the server launcher.
 
@@ -113,14 +113,17 @@ Names below are the server's public names; a host may display a namespace prefix
 | `index` | `{}` | Write. Explicitly rebuild/update the structural snapshot; reports parsed, unchanged, and uncovered files. |
 | `explain` | **`target`**; optional `depth` (1–3, default 1) | Read. Files referenced by the target, from the existing snapshot. |
 | `impact` | **`target`**; optional `depth` (1–3, default 1) | Read. Files referencing the target, from the existing snapshot. |
+| `stack` | `{}` | Read. View indexed languages, supported manifests, declared dependencies, and name-based framework labels. It neither scans nor refreshes; each manifest includes source and live digest status. Declarations do not prove runtime use. |
 
 ### Memory
 
 | Tool | Arguments | Effect and use |
 |---|---|---|
 | `remember` | **`type`**, **`title`**, **`body`**; optional `anchors` (string array), `tags` (string array), `importance` (1–5, default 2), `force` (default false) | Write. Title: one line, at most 120 characters; body: 8–2000 characters. Anchors use `src/a.rs` or `src/a.rs#Foo::bar`. Exact duplicates reuse the existing record; similar candidates require inspection before `force=true`. |
-| `recall` | Optional `query` (default empty), `types` (string array), `top_k` (default 8, capped at 50), `full` (default false), `include_archived` (default false) | Read; may write vector cache when hybrid retrieval is enabled. Empty query lists recent memories without a model call. Otherwise use space-separated keywords; enabled projects may use keyword + vector retrieval and optional reranking. `full=true` requests full bodies instead of the default preview. |
-| `manage` | **`action`**; `get`, `archive`, `activate`: supply `ids` (string array). `supersede`: supply old `ids` and new `by`. `delete`: supply `ids` and `confirm=true`. `stats`: no IDs needed. | Read for `get`/`stats`; Write for status changes/deletion. Get full records and anchors; prefer archive to irreversible deletion. Use actual IDs returned by Loom. |
+| `recall` | Optional `query` (default empty), `types` (string array), `top_k` (default 8, capped at 50), `full` (default false), `include_archived` (default false) | Read; may write vector cache when hybrid retrieval is enabled. Empty query lists recent memories without a model call. Otherwise use space-separated keywords or one exact relative path/`path#symbol` locator; exact anchor matches rank first. Enabled projects may use keyword + vector retrieval and optional reranking. `full=true` requests full bodies instead of the default preview. |
+| `manage` | **`action`**; `get`, `archive`, `activate`: supply `ids` (string array). `supersede`: supply old `ids` and new `by`. `delete`: supply `ids` and `confirm=true`. `stats`: no IDs needed. | Read for `get`/`stats`; other actions change status or delete. Get full records and anchor state. MCP deliberately has no anchor-review write action because a boolean cannot prove the user's consent. For confirmed review, use the CLI workflow below. Prefer archive to irreversible deletion. |
+
+Anchor review is available only as CLI `loom manage review-anchor <id> <path[#symbol]> --expected-sha <SHA256> --yes`. First inspect the old/current fingerprints with `manage get`, explain the lesson and file to the user, and ask whether it still applies. Run the confirmation-gated CLI command only after explicit consent in this turn. Core rechecks project identity, safe in-scope file access, and the current digest; it does not require a structural snapshot as the authority, and it never changes memory text, update time, or lifecycle. The audit table keeps previous/current digests and review time. MCP `manage` deliberately has no review write action: `confirm=true` alone cannot prove user consent.
 
 `type` / `types` values: `DECISION`, `BUGFIX`, `GOTCHA`, `ERROR_PATTERN`, `CONFIG`, `FEATURE`, `MILESTONE`, `PROGRESS`, `CODE_PATTERN`, `SYNTHESIS`.
 
@@ -224,7 +227,7 @@ The following operations are **not MCP tools**. Obtain explicit user approval be
 | Configure/enable model use | `loom guide models`; `loom semantic enable` previews, `loom semantic enable --yes` authorizes and builds vectors. `semantic disable --yes`, `semantic index`, `semantic allow <id> --yes`, `semantic deny <id> --yes` are CLI-only. |
 | Import or share | `loom import <wiki-directory>` previews, `--apply` writes. `loom share preview`, `share export`, and `share import` provide reviewed-content flows; inspect their `--help` before applying. |
 
-`manage delete` **is** exposed over MCP, but is irreversible and requires `confirm=true` after explicit user approval. That boolean is a guard, not proof that the user approved. Archive when the goal is simply to retire an old lesson. Model testing/downloading and host registration are also outside the 17 tools; do not run them as an automatic connection check.
+`manage delete` **is** exposed over MCP, but is irreversible and requires `confirm=true` after explicit user approval. That boolean is a guard, not proof that the user approved. Archive when the goal is simply to retire an old lesson. Model testing/downloading and host registration are also outside the 18 tools; do not run them as an automatic connection check.
 
 <a id="privacy"></a>
 ## 8. Storage, model consent, and practical privacy
@@ -269,7 +272,7 @@ CLI failures have a nonzero exit status and diagnostics on stderr. MCP tool fail
 | Only `resume`; project is unbound | Verify the actual project root, run explicit CLI `init` and `index` there, then call `resume`. Reconnect if the tool-list notification was not reflected. |
 | Wrong root or another project's memories | Stop calls. Check pinned `--root` and the host's process launch cwd. Correct selection, reconnect, and verify `resume` before continuing. |
 | Missing database, ID mismatch, or legacy binding error | Preserve `.loom/` and the database. Follow the exact repair/adoption diagnostic; do not delete markers or initialize a replacement. If a database was moved manually, verify it before the diagnostic's explicit `init --db <new-path>` reassociation. |
-| Fewer than 17 tools; `context`/`guide` is unavailable | Check `--help` on the **same absolute executable** used by the host. An old build or another PATH entry may have the same version label; replace/select the intended build and restart its server processes. |
+| Fewer than 18 tools; `context`/`guide` is unavailable | Check `--help` on the **same absolute executable** used by the host. An old build or another PATH entry may have the same version label; replace/select the intended build and restart its server processes. |
 | Snapshot version mismatch, changed files, or request to index | Call MCP `index` (or CLI `loom index`), then repeat the query. `refresh` only refreshes the overview. |
 | Target outside managed scope; no structural match | Check root-relative spelling and ignore rules. Index new files; preserve uncovered/unresolved warnings. Narrow the query or inspect CLI `--json` instead of claiming absence. |
 | `context` budget too small; keyword question misses | Use the reported minimum budget, at most 6144. Use space-separated keywords; a whole unspaced sentence is one keyword. |

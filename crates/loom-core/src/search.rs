@@ -71,9 +71,18 @@ impl Hit {
         if self.folded_count == 0 {
             return None;
         }
-        let listed: Vec<_> = self.folded_ids.iter().take(MAX_FOLDED_IDS)
-            .map(String::as_str).filter(|id| previewable_id(id)).collect();
-        let mut note = format!("折叠 {} 条（可按编号取原文）：{}", self.folded_count, listed.join(", "));
+        let listed: Vec<_> = self
+            .folded_ids
+            .iter()
+            .take(MAX_FOLDED_IDS)
+            .map(String::as_str)
+            .filter(|id| previewable_id(id))
+            .collect();
+        let mut note = format!(
+            "折叠 {} 条（可按编号取原文）：{}",
+            self.folded_count,
+            listed.join(", ")
+        );
         if self.folded_count > listed.len() {
             note.push_str("（其余编号已省略）");
         }
@@ -105,8 +114,11 @@ pub(crate) fn marks(freshness: Freshness, drift: Drift, status: &str) -> String 
 }
 
 fn previewable_id(id: &str) -> bool {
-    !id.is_empty() && id.len() <= MAX_FOLD_ID_BYTES
-        && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+    !id.is_empty()
+        && id.len() <= MAX_FOLD_ID_BYTES
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
 }
 
 // 哈希仅用于查找桶，键以完整字段判等，不凭摘要或 trigram 分数合并。
@@ -126,10 +138,14 @@ struct FoldKey {
 fn layout_title(raw: &str) -> String {
     let han = |c: char| matches!(c, '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}');
     let title = raw.trim_matches(' ');
-    let stem = title.strip_suffix('。')
+    let stem = title
+        .strip_suffix('。')
         .or_else(|| title.strip_suffix('.').filter(|s| s.ends_with(han)))
         .unwrap_or(title);
-    if !stem.chars().all(|c| c == ' ' || han(c) || c.is_ascii_alphabetic()) {
+    if !stem
+        .chars()
+        .all(|c| c == ' ' || han(c) || c.is_ascii_alphabetic())
+    {
         return raw.to_owned();
     }
     stem.split_ascii_whitespace().collect::<Vec<_>>().join(" ")
@@ -139,18 +155,26 @@ impl FoldKey {
     fn new(m: &Memory, baselines: Vec<(String, String, Option<String>)>) -> Option<Self> {
         // legacy_id 在库中唯一；有旧页编号的一律独立，没有旧编号的导入也不猜来源。
         // 超长旧文本可照常检索，但不进入规范化/相似比对或编号预览。
-        if m.legacy_id.is_some() || m.origin.trim().is_empty() || m.origin.starts_with("import:")
+        if m.legacy_id.is_some()
+            || m.origin.trim().is_empty()
+            || m.origin.starts_with("import:")
             || !previewable_id(&m.id)
             || !matches!(m.status.as_str(), "active" | "archived" | "superseded")
             || m.title.len() > 4 * crate::admission::MAX_TITLE_CHARS
             || m.body.len() > 4 * crate::admission::MAX_BODY_CHARS
-            || !m.title.chars().any(char::is_alphanumeric) || !m.body.chars().any(char::is_alphanumeric)
+            || !m.title.chars().any(char::is_alphanumeric)
+            || !m.body.chars().any(char::is_alphanumeric)
         {
             return None;
         }
         Some(Self {
-            title: layout_title(&m.title), body: m.body.clone(), ty: m.mem_type,
-            status: m.status.clone(), origin: m.origin.clone(), tags: m.tags.clone(), baselines,
+            title: layout_title(&m.title),
+            body: m.body.clone(),
+            ty: m.mem_type,
+            status: m.status.clone(),
+            origin: m.origin.clone(),
+            tags: m.tags.clone(),
+            baselines,
         })
     }
 }
@@ -217,8 +241,63 @@ fn build_fts_query(q: &str) -> (Option<String>, Vec<String>) {
             short.push(term.to_string());
         }
     }
-    let expr = if long.is_empty() { None } else { Some(long.join(" OR ")) };
+    let expr = if long.is_empty() {
+        None
+    } else {
+        Some(long.join(" OR "))
+    };
     (expr, short)
+}
+
+/// Parse only an exact relative anchor locator. Prose and path substrings are not locators.
+pub(crate) fn is_anchor_locator(query: &str) -> bool {
+    anchor_query(query).is_some()
+}
+
+fn anchor_query(query: &str) -> Option<(String, Option<String>)> {
+    let query = query.trim();
+    if query.is_empty() || query.len() > 4_096 || query.chars().any(char::is_control) {
+        return None;
+    }
+    let quoted = (query.starts_with('"') && query.ends_with('"'))
+        || (query.starts_with('\'') && query.ends_with('\''));
+    if !quoted && query.chars().any(char::is_whitespace) {
+        return None;
+    }
+    let query = query
+        .strip_prefix('"')
+        .and_then(|value| value.strip_suffix('"'))
+        .or_else(|| {
+            query
+                .strip_prefix('\'')
+                .and_then(|value| value.strip_suffix('\''))
+        })
+        .unwrap_or(query);
+    let query = query.strip_prefix("file:").unwrap_or(query);
+    let query = query.trim_start_matches("./");
+    let query = query.replace('\\', "/");
+    let (path, symbol) = query
+        .split_once('#')
+        .map_or((query.as_str(), None), |(path, symbol)| {
+            (path, symbol.split_whitespace().next())
+        });
+    if path.is_empty()
+        || path.starts_with('/')
+        || path.contains(':')
+        || path
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || part == "..")
+        || (!path.contains('/')
+            && !path
+                .rsplit_once('.')
+                .is_some_and(|(_, ext)| !ext.is_empty())
+            && symbol.is_none())
+        || symbol
+            .is_some_and(|symbol| symbol.is_empty() || symbol.len() > 256 || symbol.contains('#'))
+    {
+        return None;
+    }
+    Some((path.to_owned(), symbol.map(str::to_owned)))
 }
 
 impl Store {
@@ -244,7 +323,11 @@ impl Store {
             }
         }
         scored.sort_by(|a, b| b.0.total_cmp(&a.0));
-        Ok(scored.into_iter().take(limit).map(|(_, id, t)| (id, t)).collect())
+        Ok(scored
+            .into_iter()
+            .take(limit)
+            .map(|(_, id, t)| (id, t))
+            .collect())
     }
 
     /// 检索记忆。同一次只读快照内核对正文、生命周期、来源和证据。
@@ -269,6 +352,44 @@ impl Store {
         Ok(self.keyword_in_snapshot(q, Selection::Candidates)?.0)
     }
 
+    fn matching_anchor_ids(&self, q: &RecallQuery) -> Result<HashSet<String>> {
+        let mut matched = HashSet::new();
+        let types = if q.types.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " AND m.type IN ({})",
+                q.types
+                    .iter()
+                    .map(|t| format!("'{}'", t.as_str()))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            )
+        };
+        let status = if q.include_archived {
+            "m.status IN ('active','archived','superseded')"
+        } else {
+            "m.status='active'"
+        };
+        let Some((path, symbol)) = anchor_query(&q.query) else {
+            return Ok(matched);
+        };
+        let alternate = path.replace('/', "\\");
+        let sql = format!(
+            "SELECT a.memory_id FROM anchors a JOIN memories m ON m.id=a.memory_id
+                 WHERE (a.path=?1 OR a.path=?2) AND (?3 IS NULL OR a.symbol=?3)
+                   AND {status}{types} GROUP BY a.memory_id
+                 ORDER BY max(m.updated_at) DESC,a.memory_id LIMIT ?4"
+        );
+        let mut stmt = self.conn.prepare_cached(&sql)?;
+        for row in stmt.query_map(params![path, alternate, symbol, 256i64], |row| {
+            row.get::<_, String>(0)
+        })? {
+            matched.insert(row?);
+        }
+        Ok(matched)
+    }
+
     fn keyword_in_snapshot(
         &self,
         q: &RecallQuery,
@@ -282,6 +403,9 @@ impl Store {
         let mut rel: HashMap<String, f64> = HashMap::new();
 
         let (expr, short) = build_fts_query(&q.query);
+        for id in self.matching_anchor_ids(q)? {
+            *rel.entry(id).or_insert(0.0) = 1.0;
+        }
         if let Some(expr) = expr {
             let mut st = self.conn.prepare_cached(
                 "SELECT key, bm25(fts, 0.0, 3.0, 1.0, 2.0) AS r FROM fts WHERE fts MATCH ?1 ORDER BY r, key LIMIT ?2",
@@ -294,8 +418,14 @@ impl Store {
             let best = rows.iter().map(|(_, s)| *s).fold(0.0f64, f64::min);
             for (key, s) in rows.into_iter().take(pool as usize) {
                 if let Some(id) = key.strip_prefix("mem:") {
-                    let v = if best < 0.0 { (s / best).clamp(0.05, 1.0) } else { 0.5 };
-                    rel.insert(id.to_string(), v);
+                    let v = if best < 0.0 {
+                        (s / best).clamp(0.05, 1.0)
+                    } else {
+                        0.5
+                    };
+                    rel.entry(id.to_string())
+                        .and_modify(|score| *score = score.max(v))
+                        .or_insert(v);
                 }
             }
         }
@@ -315,8 +445,11 @@ impl Store {
 
         let memories: Vec<(Memory, f64)> = if q.query.trim().is_empty() {
             // 与 recent 相同的有效状态、时间和窗口；在 LIMIT 之前明确并列顺序。
-            let sql = format!("SELECT {} FROM memories WHERE status='active' AND updated_at>=0
-                ORDER BY updated_at DESC, id LIMIT ?1", Memory::COLUMNS);
+            let sql = format!(
+                "SELECT {} FROM memories WHERE status='active' AND updated_at>=0
+                ORDER BY updated_at DESC, id LIMIT ?1",
+                Memory::COLUMNS
+            );
             let mut st = self.conn.prepare_cached(&sql)?;
             st.query_map([pool], |r| Ok((Memory::from_row(r)?, 1.0)))?
                 .collect::<rusqlite::Result<_>>()?
@@ -340,6 +473,7 @@ impl Store {
         selection: Selection,
     ) -> Result<Vec<Hit>> {
         let context = selection == Selection::Context;
+        let anchor_matches = self.matching_anchor_ids(q)?;
         let now = now_ts();
         let mut hits = Vec::new();
         for (m, r) in memories {
@@ -352,8 +486,11 @@ impl Store {
             let (fresh, decay) = freshness(m.mem_type, m.updated_at, now);
             let drift = self.drift(&m.id)?;
             let score = r * (0.6 + 0.1 * m.importance as f64) * decay * drift_penalty(drift);
-            let mut baselines: Vec<_> = self.anchors(&m.id)?.into_iter()
-                .map(|a| (a.path, a.symbol, a.sha256_at_save)).collect();
+            let mut baselines: Vec<_> = self
+                .anchors(&m.id)?
+                .into_iter()
+                .map(|a| (a.path, a.symbol, a.sha256_at_save))
+                .collect();
             baselines.sort_unstable();
             // context 只比对原路径；path#symbol 是给 recall 看的展示串，不是定位键。
             let anchors = baselines
@@ -371,13 +508,22 @@ impl Store {
             } else {
                 FoldKey::new(&m, baselines)
             };
-            let hit = Hit { memory: m, score, freshness: fresh, drift, anchors,
-                folded_ids: Vec::new(), folded_count: 0 };
+            let hit = Hit {
+                memory: m,
+                score,
+                freshness: fresh,
+                drift,
+                anchors,
+                folded_ids: Vec::new(),
+                folded_count: 0,
+            };
             hits.push((hit, key));
         }
         hits.sort_unstable_by(|(a, _), (b, _)| {
-            b.score
-                .total_cmp(&a.score)
+            anchor_matches
+                .contains(&b.memory.id)
+                .cmp(&anchor_matches.contains(&a.memory.id))
+                .then_with(|| b.score.total_cmp(&a.score))
                 .then_with(|| b.memory.updated_at.cmp(&a.memory.updated_at))
                 .then_with(|| a.memory.id.cmp(&b.memory.id))
         });
@@ -400,7 +546,8 @@ impl Store {
                 if let Some(&i) = leaders.get(&key) {
                     let rep = &mut result[i];
                     // 只比本组首项，不沿相似标题传递；分数绝不替代严格的字段判等。
-                    if rep.freshness == hit.freshness && rep.drift == hit.drift
+                    if rep.freshness == hit.freshness
+                        && rep.drift == hit.drift
                         && similarity(&rep.memory.title, &hit.memory.title) >= SIMILAR_THRESHOLD
                         && self.can_represent(&hit.memory, declared)?
                     {
@@ -434,10 +581,13 @@ impl Store {
         if !eligible || !declared {
             return Ok(eligible);
         }
-        Ok(self.conn.prepare_cached(
-            "SELECT NOT EXISTS(SELECT 1 FROM main.evidence_links WHERE src=?1)
-                AND NOT EXISTS(SELECT 1 FROM main.evidence_links WHERE dst=?1)"
-        )?.query_row([&m.id], |r| r.get(0))?)
+        Ok(self
+            .conn
+            .prepare_cached(
+                "SELECT NOT EXISTS(SELECT 1 FROM main.evidence_links WHERE src=?1)
+                AND NOT EXISTS(SELECT 1 FROM main.evidence_links WHERE dst=?1)",
+            )?
+            .query_row([&m.id], |r| r.get(0))?)
     }
 }
 
@@ -450,7 +600,13 @@ mod tests {
     use crate::memory::{NewMemory, RememberOutcome};
 
     fn add(s: &Store, ty: MemoryType, title: &str, body: &str) -> String {
-        let r = NewMemory { mem_type: Some(ty), title: title.into(), body: body.into(), force: true, ..Default::default() };
+        let r = NewMemory {
+            mem_type: Some(ty),
+            title: title.into(),
+            body: body.into(),
+            force: true,
+            ..Default::default()
+        };
         match s.remember(r).unwrap() {
             RememberOutcome::Created { id, .. } => id,
             other => panic!("{other:?}"),
@@ -460,28 +616,137 @@ mod tests {
     #[test]
     fn recall_finds_chinese_and_english() {
         let s = Store::open_in_memory().unwrap();
-        add(&s, MemoryType::Gotcha, "PowerShell 空设备写法", "Windows 下不认 /dev/null，必须写 $null，否则 Out-File 报错。");
-        add(&s, MemoryType::Decision, "用 SQLite 替代 Neo4j", "Neo4j 常驻约 2GB 内存，记忆规模下递归 CTE 足够。");
-        let hits = s.recall(&RecallQuery { query: "空设备".into(), ..Default::default() }).unwrap();
-        assert_eq!(hits.first().map(|h| h.memory.title.as_str()), Some("PowerShell 空设备写法"));
-        let hits = s.recall(&RecallQuery { query: "neo4j 内存".into(), ..Default::default() }).unwrap();
-        assert_eq!(hits.first().map(|h| h.memory.title.as_str()), Some("用 SQLite 替代 Neo4j"));
+        add(
+            &s,
+            MemoryType::Gotcha,
+            "PowerShell 空设备写法",
+            "Windows 下不认 /dev/null，必须写 $null，否则 Out-File 报错。",
+        );
+        add(
+            &s,
+            MemoryType::Decision,
+            "用 SQLite 替代 Neo4j",
+            "Neo4j 常驻约 2GB 内存，记忆规模下递归 CTE 足够。",
+        );
+        let hits = s
+            .recall(&RecallQuery {
+                query: "空设备".into(),
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(
+            hits.first().map(|h| h.memory.title.as_str()),
+            Some("PowerShell 空设备写法")
+        );
+        let hits = s
+            .recall(&RecallQuery {
+                query: "neo4j 内存".into(),
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(
+            hits.first().map(|h| h.memory.title.as_str()),
+            Some("用 SQLite 替代 Neo4j")
+        );
     }
 
     #[test]
     fn recall_short_terms_use_like() {
         let s = Store::open_in_memory().unwrap();
-        add(&s, MemoryType::Gotcha, "正则边界陷阱", "下划线属于单词字符，加 \\b 会漏匹配，这是个坑。");
-        let hits = s.recall(&RecallQuery { query: "坑".into(), ..Default::default() }).unwrap();
+        add(
+            &s,
+            MemoryType::Gotcha,
+            "正则边界陷阱",
+            "下划线属于单词字符，加 \\b 会漏匹配，这是个坑。",
+        );
+        let hits = s
+            .recall(&RecallQuery {
+                query: "坑".into(),
+                ..Default::default()
+            })
+            .unwrap();
         assert_eq!(hits.len(), 1);
+    }
+
+    #[test]
+    fn recall_finds_experience_by_anchor_path_or_symbol() {
+        let s = Store::open_in_memory().unwrap();
+        for i in 0..8 {
+            add(
+                &s,
+                MemoryType::Gotcha,
+                &format!("文本命中经验 {i}"),
+                "src dir/search.rs 文本与锚点相邻路径均不应盖过精确锚点。",
+            );
+        }
+        let id = match s
+            .remember(NewMemory {
+                mem_type: Some(MemoryType::Gotcha),
+                title: "路径只存在于锚点的经验".into(),
+                body: "修改时要保留原有不变量。".into(),
+                anchors: vec!["src dir/search.rs#Store::recall".into()],
+                force: true,
+                ..Default::default()
+            })
+            .unwrap()
+        {
+            RememberOutcome::Created { id, .. } => id,
+            other => panic!("{other:?}"),
+        };
+
+        let by_path = s
+            .recall(&RecallQuery {
+                query: "\"./src dir\\search.rs\"".into(),
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(
+            by_path.first().map(|hit| hit.memory.id.as_str()),
+            Some(id.as_str())
+        );
+
+        let by_symbol = s
+            .recall(&RecallQuery {
+                query: "\"src dir/search.rs#Store::recall\"".into(),
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(
+            by_symbol.first().map(|hit| hit.memory.id.as_str()),
+            Some(id.as_str())
+        );
+        let near_miss = s
+            .recall(&RecallQuery {
+                query: "\"src dir/search.rsx\"".into(),
+                ..Default::default()
+            })
+            .unwrap();
+        assert!(
+            near_miss.iter().all(|hit| hit.memory.id != id),
+            "prefix path must not anchor-match: {near_miss:?}"
+        );
     }
 
     #[test]
     fn recall_filters_type_and_archived() {
         let s = Store::open_in_memory().unwrap();
-        let a = add(&s, MemoryType::Bugfix, "修复导入重复", "按 legacy_id 去重，避免重复导入同一页。");
-        add(&s, MemoryType::Decision, "导入策略", "导入默认 dry-run，确认后才写入，避免误导入。");
-        let q = RecallQuery { query: "导入".into(), types: vec![MemoryType::Bugfix], ..Default::default() };
+        let a = add(
+            &s,
+            MemoryType::Bugfix,
+            "修复导入重复",
+            "按 legacy_id 去重，避免重复导入同一页。",
+        );
+        add(
+            &s,
+            MemoryType::Decision,
+            "导入策略",
+            "导入默认 dry-run，确认后才写入，避免误导入。",
+        );
+        let q = RecallQuery {
+            query: "导入".into(),
+            types: vec![MemoryType::Bugfix],
+            ..Default::default()
+        };
         assert_eq!(s.recall(&q).unwrap().len(), 1);
         s.set_status(&[a], "archived").unwrap();
         assert_eq!(s.recall(&q).unwrap().len(), 0);
@@ -491,13 +756,24 @@ mod tests {
     fn freshness_by_type() {
         let now = 100 * 86_400;
         assert_eq!(freshness(MemoryType::Decision, 0, now).0, Freshness::Fresh);
-        assert_eq!(freshness(MemoryType::Progress, now - 10 * 86_400, now).0, Freshness::Stale);
-        assert_eq!(freshness(MemoryType::Progress, 0, now).0, Freshness::Expired);
+        assert_eq!(
+            freshness(MemoryType::Progress, now - 10 * 86_400, now).0,
+            Freshness::Stale
+        );
+        assert_eq!(
+            freshness(MemoryType::Progress, 0, now).0,
+            Freshness::Expired
+        );
     }
 
     #[test]
     fn similarity_basics() {
-        assert!(similarity("修复 cube 自动注册串行导致启动慢", "修复 cube 自动注册串行导致启动慢的问题") > SIMILAR_THRESHOLD);
+        assert!(
+            similarity(
+                "修复 cube 自动注册串行导致启动慢",
+                "修复 cube 自动注册串行导致启动慢的问题"
+            ) > SIMILAR_THRESHOLD
+        );
         assert!(similarity("PowerShell 空设备", "SQLite 替代 Neo4j") < 0.2);
     }
 }

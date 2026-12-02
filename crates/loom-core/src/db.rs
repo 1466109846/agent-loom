@@ -116,10 +116,12 @@ CREATE TABLE IF NOT EXISTS canvases (
 
 /// 由绑定操作在同一事务中添加身份表和版本标记，旧记忆和索引不重建。
 pub(crate) fn create_identity_schema(conn: &Connection) -> Result<()> {
-    conn.execute_batch("CREATE TABLE IF NOT EXISTS loom_identity (
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS loom_identity (
         singleton INTEGER PRIMARY KEY CHECK(singleton=1),
         project_id TEXT NOT NULL UNIQUE, canonical_root TEXT NOT NULL
-    )")?;
+    )",
+    )?;
     conn.pragma_update(None, "application_id", APPLICATION_ID)?;
     conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     Ok(())
@@ -139,7 +141,10 @@ impl Store {
         Self::from_connection(conn, None)
     }
 
-    pub(crate) fn from_connection(conn: Connection, project: Option<ProjectIdentity>) -> Result<Self> {
+    pub(crate) fn from_connection(
+        conn: Connection,
+        project: Option<ProjectIdentity>,
+    ) -> Result<Self> {
         conn.pragma_update(None, "foreign_keys", "ON")?;
         Ok(Self { conn, project })
     }
@@ -162,7 +167,9 @@ impl Store {
                 Ok(v)
             }
             Err(e) => {
-                let _ = self.conn.execute_batch("ROLLBACK TO loom_sp; RELEASE loom_sp");
+                let _ = self
+                    .conn
+                    .execute_batch("ROLLBACK TO loom_sp; RELEASE loom_sp");
                 Err(e)
             }
         }
@@ -188,7 +195,8 @@ mod tests {
     #[test]
     fn reopen_is_idempotent() {
         let dir = tempfile::tempdir().unwrap();
-        let location = crate::project::ProjectLocation::select(dir.path(), Some(dir.path()), None).unwrap();
+        let location =
+            crate::project::ProjectLocation::select(dir.path(), Some(dir.path()), None).unwrap();
         let first = location.bind(crate::project::Bind::Initialize).unwrap();
         let s = location.open(false).unwrap();
         assert_eq!(s.project().unwrap().id(), first.id());

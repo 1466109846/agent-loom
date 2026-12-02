@@ -441,6 +441,69 @@ fn imports_inside_branches_and_functions_are_possible_but_never_certain() {
 }
 
 #[test]
+fn stack_profile_indexes_supported_manifests_and_marks_staleness() {
+    let d = tempfile::tempdir().unwrap();
+    let r = d.path();
+    init(r);
+    write(
+        r,
+        "Cargo.toml",
+        b"[package]\nname='demo'\nversion='0.1.0'\n[dependencies]\naxum='0.7'\ntokio='1'\n",
+    );
+    write(
+        r,
+        "package.json",
+        br#"{"dependencies":{"react":"^19"},"devDependencies":{"vite":"6"}}"#,
+    );
+    write(
+        r,
+        "pyproject.toml",
+        b"[project]\ndependencies=['fastapi>=0.1']\n",
+    );
+    write(r, "src/main.rs", b"fn main() {}\n");
+    let indexed = index(r);
+    assert!(indexed["parsed"].as_u64().unwrap() >= 1);
+
+    let text = run(r, &["stack"]);
+    assert!(text.status.success());
+    let text = String::from_utf8(text.stdout).unwrap();
+    assert!(text.contains("声明清单快照") && text.contains("Rust/Cargo"));
+    assert!(text.contains("Axum web framework"));
+    assert!(text.contains("React UI framework"));
+    assert!(text.contains("FastAPI web framework"));
+
+    let json = json(r, &["stack", "--json"]);
+    assert!(
+        json["languages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|lang| lang == "rust")
+    );
+    let manifest = json["manifests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|manifest| manifest["path"] == "package.json")
+        .unwrap();
+    assert_eq!(manifest["verification"], "same");
+
+    write(
+        r,
+        "Cargo.toml",
+        b"[package]\nname='demo'\nversion='0.1.0'\n[dependencies]\nrocket='0.5'\n",
+    );
+    let changed = run(r, &["stack"]);
+    assert!(
+        String::from_utf8(changed.stdout)
+            .unwrap()
+            .contains("清单已变化")
+    );
+    assert_eq!(index(r)["parsed"], 0);
+    assert!(run(r, &["stack"]).status.success());
+}
+
+#[test]
 fn bounded_multihop_handles_cycles_and_finds_local_rust_and_python_modules() {
     let d = tempfile::tempdir().unwrap();
     let r = d.path();

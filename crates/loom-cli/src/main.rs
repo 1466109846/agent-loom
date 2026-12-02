@@ -78,7 +78,7 @@ enum Cmd {
         #[arg(long)]
         apply: bool,
     },
-    /// 检索记忆；项目启用了向量检索时是关键词加向量，首行说明这次怎么查的
+    /// 按关键词或单个相对锚点路径/path#symbol 检索记忆；命中锚点的经验优先。启用向量检索时首行说明方式
     Recall {
         query: Vec<String>,
         #[arg(short = 'k', long, default_value_t = 8)]
@@ -88,6 +88,12 @@ enum Cmd {
     Stats,
     /// 更新当前项目的代码结构索引
     Index {
+        /// 以 JSON 输出报告
+        #[arg(long)]
+        json: bool,
+    },
+    /// 查看结构索引识别出的语言、框架和声明依赖
+    Stack {
         /// 以 JSON 输出报告
         #[arg(long)]
         json: bool,
@@ -253,6 +259,15 @@ fn main() -> Result<()> {
             Ok(())
         }
         Cmd::Index { json } => print_report!(project.open(true)?.index_structure()?, json),
+        Cmd::Stack { json } => {
+            let report = project.open(false)?.project_stack()?;
+            if json {
+                println!("{}", serde_json::to_string(&report)?);
+            } else {
+                print!("{report}");
+            }
+            Ok(())
+        }
         Cmd::Explain(query) => query.run(&project, Direction::Outgoing),
         Cmd::Impact(query) => query.run(&project, Direction::Incoming),
         Cmd::Context {

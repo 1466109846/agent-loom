@@ -35,6 +35,18 @@ pub(crate) enum Manage {
         #[arg(long, value_name = "新编号")]
         by: String,
     },
+    /// 明确复核一条经验的一个锚点；须提供刚检查过的当前 SHA-256
+    ReviewAnchor {
+        /// 记忆编号
+        id: String,
+        /// 已检查的路径，可附 #symbol
+        anchor: String,
+        /// manage get 显示的当前 64 位 SHA-256
+        #[arg(long, value_name = "SHA256")]
+        expected_sha: String,
+        #[command(flatten)]
+        confirmation: Confirmation,
+    },
     /// 物理删除，不可恢复；只是不再适用时用 archive
     Delete {
         /// 记忆编号，可给多个
@@ -90,6 +102,16 @@ impl Manage {
                     store.supersede(id, &new)?;
                 }
                 format!("{} 条旧记忆已被 {new} 取代", old.len())
+            }
+            Self::ReviewAnchor {
+                id,
+                anchor,
+                expected_sha,
+                confirmation,
+            } => {
+                let store = confirmation.open(project)?;
+                let id = resolve(&store, std::slice::from_ref(&id))?.remove(0);
+                store.review_anchor(&id, &anchor, &expected_sha, true)?
             }
             Self::Delete { ids, confirmation } => {
                 let store = confirmation.open(project)?;

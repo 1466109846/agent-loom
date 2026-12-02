@@ -45,7 +45,10 @@ pub(super) struct Found {
 
 fn source(name: &str) -> bool {
     loom_parse::language(name).is_some()
-        || matches!(name, "Cargo.toml" | "go.mod")
+        || matches!(
+            name,
+            "Cargo.toml" | "go.mod" | "package.json" | "pyproject.toml"
+        )
         || loom_parse::ecma_config(name)
 }
 

@@ -5,7 +5,7 @@ use anyhow::{Context, Result, ensure};
 use loom_parse::{Extractor, Parsed};
 use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
 
-use super::{IndexReport, REVISION, SCHEMA, resolve, rust_declarations, scan};
+use super::{IndexReport, REVISION, SCHEMA, profile, resolve, rust_declarations, scan};
 use crate::{
     Store,
     redact::{redact, sensitive},
@@ -329,11 +329,13 @@ impl Store {
             }
             path != &database
         });
+        let stack = profile::collect(&mut inventory, &mut inputs);
         let roots = rust_declarations::package_roots(&mut inventory, &mut inputs);
         let modules = go_modules(&mut inventory, &mut inputs);
         let configs = ecma_configs(&mut inventory, &mut inputs);
         let packages = python_packages(inventory.keys());
         tx.execute_batch(SCHEMA)?;
+        profile::publish(&tx, &stack)?;
         let stored = tx
             .query_row(
                 "SELECT revision FROM structure_snapshot WHERE singleton=1",

@@ -1,7 +1,7 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-把显式指定的 release\loom.exe、许可证和中文快速入门打成离线 ZIP。
+把显式指定的 release\loom.exe、许可证、离线快速入门和 MCP 配置指南打成 ZIP。
 .EXAMPLE
 .\scripts\package-windows.ps1 -Executable .\target\release\loom.exe
 #>
@@ -45,6 +45,7 @@ $files = [ordered]@{
     'loom.exe'             = $exe
     'LICENSE'              = Get-RegularFile (Join-Path $repo 'LICENSE')
     'WINDOWS-QUICKSTART.md' = Get-RegularFile (Join-Path $repo 'docs\WINDOWS-QUICKSTART.md')
+    'MCP-SETUP.md'          = Get-RegularFile (Join-Path $repo 'docs\MCP-SETUP.md')
 }
 $stamp = [DateTimeOffset]::new(2000, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
 $out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)

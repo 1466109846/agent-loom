@@ -84,7 +84,7 @@ fn live_binding_upgrades_once_and_reserves_resume_bytes() {
     assert_eq!(first.lines().last(), Some(READY));
     assert!(first.contains("省略"));
     let all = tools(&mut s);
-    assert_eq!(all.len(), 17);
+    assert_eq!(all.len(), 18);
     assert_eq!(
         limited,
         vec![all.iter().find(|t| t["name"] == "resume").unwrap().clone()]
@@ -113,7 +113,7 @@ fn idle_store_is_exclusive_and_recovers_without_retracting_tools() {
     let heading = cli(root, &["--root", ".", "init"]);
     let (mut s, _) = connect(root, None);
     let all = tools(&mut s);
-    assert_eq!(all.len(), 17);
+    assert_eq!(all.len(), 18);
     let normal = s.call("resume", json!({}));
     assert!(normal.starts_with(&heading) && !normal.contains(READY));
     let db = root.join(".loom/loom.db");
@@ -192,7 +192,7 @@ fn correcting_an_external_db_allows_the_first_hidden_tool_call() {
     let recall = s.call("recall", json!({}));
     assert!(recall.contains("ours") && !recall.contains("theirs"));
     assert!(!s.call("resume", json!({})).contains(READY));
-    assert_eq!(tools(&mut s).len(), 17);
+    assert_eq!(tools(&mut s).len(), 18);
     assert_eq!(s.notifications.len(), 1);
     s.process.finish();
 }
@@ -205,7 +205,7 @@ fn concurrent_resumes_or_list_first_promote_exactly_once() {
         let (mut s, _) = connect(root, None);
         let heading = cli(root, &["--root", ".", "init"]);
         if list_first {
-            assert_eq!(tools(&mut s).len(), 17);
+            assert_eq!(tools(&mut s).len(), 18);
         }
         let start = s.id + 1;
         for id in start..=start + 1 {
@@ -222,7 +222,7 @@ fn concurrent_resumes_or_list_first_promote_exactly_once() {
             hints += text.lines().filter(|&line| line == READY).count();
         }
         assert_eq!(hints, usize::from(!list_first));
-        assert_eq!(tools(&mut s).len(), 17);
+        assert_eq!(tools(&mut s).len(), 18);
         assert_eq!(s.notifications.len(), 1);
         s.process.finish();
     }
