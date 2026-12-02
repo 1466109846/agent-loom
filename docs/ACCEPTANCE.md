@@ -37,7 +37,7 @@
 - **完整工作区测试**：Windows/MSVC `cargo test --workspace --locked --offline` 通过，合计 **302 passed、0 failed、1 ignored**（忽略项受 Windows symlink 权限限制）；`cargo check --workspace --locked --offline` 和 `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` 均通过。`verify-first-run.ps1` 在隔离目录从 ZIP 核验哈希、解压并完成 CLI init/stats/index/stack/remember/recall，以及 MCP initialize、18 工具列表和 `stack` 调用。
 - **Windows 包**：Windows x64 静态 CRT release 构建成功。ZIP 只含 `loom.exe`、`LICENSE`、`WINDOWS-QUICKSTART.md`、`MCP-SETUP.md`；SHA-256 为 `7195876d5252820c578714e5456baa2b403d4dbb5c522ee8c690ff59c0ce14fc`。这证明开发机隔离目录验收，不等于净机、代码签名或用户实际客户端验收。
 
-本次尚未进行实际 Agent 编码任务对比、缺陷率/代码质量量化、真实模型收益或用户实际宿主测量；请用户在本机使用此候选 ZIP 验证，之后再讨论合入 `main`。清单名称只建立名称级启发式框架提示，不代表源码运行时路径。
+本候选将 Windows x64/MSVC 的 workspace tests、check 和严格 Clippy 作为 PR 检查；auto-merge 还必须有非作者人工批准。GitHub Action 通过只能说明该运行器上的这些检查通过，不替代用户对 prerelease ZIP 与实际 MCP 客户端的验证。尚未进行实际 Agent 编码任务对比、缺陷率/代码质量量化或真实模型收益测量。清单名称只建立名称级启发式框架提示，不代表源码运行时路径。
 
 ## 本地资源复测
 

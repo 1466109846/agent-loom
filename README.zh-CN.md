@@ -1,4 +1,4 @@
-# Loom
+# <img src="docs/architecture/loom-mark.svg" alt="Loom 经纬交织标记" width="42" height="38" /> Loom
 
 [English](README.md) · **简体中文**　|　[MCP 使用手册](doc/MCP/README.zh-CN.md) · [各客户端配置](doc/MCP/clients.zh-CN.md) · [预期欠账与结清条件](docs/DESIGN.md#design-debt)
 
@@ -684,6 +684,7 @@ $ loom db move D:\LoomData
 
 ## 最近更新
 
+- **2026-12-03：** PR 加入 Windows 测试、check 和严格 Clippy；通过检查并经人工批准后自动合并。英文首页直接展示英文架构图，两种 README 共用 Loom 经纬交织标记。
 - Windows 用户可从 [GitHub Releases](https://github.com/1466109846/agent-loom/releases) 下载 `v0.1.0-rc.1` prerelease，按[下载与安装说明](docs/WINDOWS-QUICKSTART.md)核对并解压；ZIP 中的同一个 `loom.exe` 同时提供 CLI 和 MCP 服务，内含 [MCP 配置说明](docs/MCP-SETUP.md)。该候选版等待本机验证，尚未合入 `main`。
 - 栈画像与锚点经验复用：新增 `loom stack` 与按路径优先的 `recall`，加入经用户确认的 CLI 锚点复核；release 上的 M01 定向复跑通过。
 - [双语 MCP 手册](doc/MCP/README.zh-CN.md)：首次接入、工具用法和五种客户端的配置。

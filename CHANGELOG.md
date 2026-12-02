@@ -4,6 +4,11 @@
 
 ## v0.1.0-rc.1
 
+### 2026-12-03
+
+- **加入 Windows PR CI 与批准后自动合并门槛**：PR 和 `main` 提交运行 workspace tests、check 与严格 Clippy；自动合并需 CI 全绿及人工批准。
+- **README 增加品牌编织标记和内嵌英文架构图**；保留中文图，提供可复用的独立标记 SVG。
+
 ### 2026-12-02
 
 - **提供 Windows x64 prerelease 下载包与 MCP 配置说明**：ZIP 包含单个同时提供 CLI/MCP stdio 的 `loom.exe`、MIT 许可证、首次运行指南和客户端配置指南，并附 SHA-256 校验文件；该候选分支等待用户本机验证，不合入 `main`。

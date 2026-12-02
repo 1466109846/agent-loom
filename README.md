@@ -1,4 +1,4 @@
-# Loom
+# <img src="docs/architecture/loom-mark.svg" alt="Loom woven mark" width="42" height="38" /> Loom
 
 **[简体中文](README.zh-CN.md)**
 
@@ -15,6 +15,8 @@ Loom keeps that knowledge next to the project and returns it in bounded answers:
 - **What has been agreed** — proposals stay inactive until a human confirms them; the confirmed set is delivered once per session.
 
 It is a file-dependency graph, not a function call graph. Models are optional and off by default. Everything above works offline, from a local database and a rebuildable index.
+
+![Loom product architecture: local project memory, structure snapshots, anchored recall, and optional models](docs/architecture/loom-product-structure.en.svg)
 
 [Install](#install) · [Quick start](#try-it-in-a-project) · [Workflow](#workflow-and-feature-map) · [MCP client setup](doc/MCP/clients.md) · [Storage and models](#optional-storage-and-models) · [Evidence and limits](#evidence-and-current-limits)
 
@@ -233,14 +235,14 @@ Result summaries and hashes are retained, but some historical per-question raw o
 - [MCP guide — English](doc/MCP/README.md) / [简体中文](doc/MCP/README.zh-CN.md), including detailed tools and operational workflows
 - [Client configuration](doc/MCP/clients.md)
 - [Full Chinese usage guide](README.zh-CN.md) and [Windows offline guide](docs/WINDOWS-QUICKSTART.md)
-- [Design](docs/DESIGN.md), [product structure diagram](docs/architecture/loom-product-structure.svg) and [roadmap](docs/plan/README.md)
+- [Design](docs/DESIGN.md), [English architecture diagram](docs/architecture/loom-product-structure.en.svg), [中文架构图](docs/architecture/loom-product-structure.svg) and [roadmap](docs/plan/README.md)
 - [Acceptance criteria and recorded verification](docs/ACCEPTANCE.md), [fixed evaluation](eval/README.md) and [known design debt](docs/DESIGN.md#design-debt)
 
 ## Latest changes
 
-- **2026-12-02 — `v0.1.0-rc.1` prerelease:** Windows ZIP includes the CLI/MCP executable and setup guides. The candidate awaits real-client validation before merge to `main`; code-quality gains have not been measured.
+- **2026-12-03 — Pull-request CI and inline architecture:** Windows workspace checks run on PRs; GitHub auto-merge requires passing checks and human approval. The English architecture is rendered below this introduction, with the woven mark shared by both READMEs.
+- **2026-12-02 — `v0.1.0-rc.1` prerelease:** Windows ZIP includes the CLI/MCP executable and setup guides. It stays separate from `main` until the protected PR’s checks and approval are satisfied; code-quality gains have not been measured.
 - **2026-11-27 — Bilingual documentation:** a value-first English entry point, the preserved Chinese guide, and dedicated MCP documentation.
-- **2026-11-26 — Flexible database storage:** remembered locations, a default data directory and verified database moves.
 - **2026-11-26 — Assistant-led onboarding:** bundled guides and an unbound-server setup path.
 - **2026-11-26 — Optional hybrid recall:** per-project embedding and reranking consent; keyword retrieval remains the default.
 

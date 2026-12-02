@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1624" height="834" viewBox="0 0 1624 834" role="img" aria-labelledby="title summary" lang="en" xml:lang="en">
+  <title id="title">Loom product architecture</title>
+  <desc id="summary">CLI and MCP share a local project database. Indexing publishes an explicit structure and stack snapshot; context and stack read that snapshot. Dashed lines show optional import and model calls.</desc>
+  <style>
+    text { font-family: Inter, "Segoe UI", system-ui, sans-serif; fill: #183931; }
+    .heading { font-size: 32px; font-weight: 700; }
+    .label, .section { font-size: 17px; font-weight: 700; }
+    .intro { font-size: 15px; }
+    .sub { font-size: 12px; }
+    .body { font-size: 13px; }
+    .tag, .caption { font-size: 12px; fill: #405a50; }
+    .node rect { rx: 8px; stroke-width: 1.5px; }
+    .read rect { fill: #e7f3ec; stroke: #8bb4a3; }
+    .write rect { fill: #f8f3e8; stroke: #bfac86; }
+    .output rect { fill: #e9f1f7; stroke: #99b4c5; }
+    .entry rect { fill: #184f43; stroke: #133f36; }
+    .entry text { fill: #fff; }
+    .optional rect { fill: #f1eef5; stroke: #a697b2; stroke-dasharray: 6 4; }
+    .edge { stroke: #648479; stroke-width: 1.8px; fill: none; }
+    .model rect { fill: #fcf4e4; stroke: #bd8d40; stroke-dasharray: 6 4; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#648479"/>
+    </marker>
+  </defs>
+  <rect width="1624" height="834" fill="#f8faf7"/>
+  <path d="M32 34h34 M32 44h34 M32 54h34" stroke="#88b5a4" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M38 61V28 M49 61V28 M60 61V28" stroke="#245e51" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M34 34h8 M45 44h8 M56 54h8" stroke="#88b5a4" stroke-width="3" fill="none"/>
+  <text x="88" y="53" class="heading">Loom product architecture</text>
+  <text x="88" y="80" class="intro">CLI and MCP share one local database. Explicit indexing publishes snapshots; context reads bounded evidence. Dashed lines are optional import and model paths.</text>
+  <path d="M24 99H1600" stroke="#c8d6cd"/>
+
+  <g id="map" transform="translate(0 99)">
+    <path d="M154 208V110" class="edge" marker-end="url(#arrow)"/>
+    <text x="166" y="164" class="caption">Unbound setup</text>
+    <path d="M284 69H344" class="edge" marker-end="url(#arrow)"/>
+    <path d="M284 249H344" class="edge" marker-end="url(#arrow)"/>
+    <text x="314" y="239" class="caption" text-anchor="middle">Bound</text>
+    <path d="M604 249H664" class="edge" marker-end="url(#arrow)"/>
+    <path d="M924 249H984" class="edge" marker-end="url(#arrow)"/>
+    <path d="M604 69H664" class="edge" marker-end="url(#arrow)"/>
+    <text x="634" y="59" class="caption" text-anchor="middle">Publish</text>
+    <path d="M794 110V208" class="edge" marker-end="url(#arrow)"/>
+    <path d="M924 69H984" class="edge" marker-end="url(#arrow)"/>
+    <text x="954" y="59" class="caption" text-anchor="middle">Verify</text>
+    <path d="M1107 110V208" class="edge" marker-end="url(#arrow)"/>
+    <path d="M284 429H344" class="edge" marker-end="url(#arrow)" stroke-dasharray="6 4"/>
+    <text x="314" y="419" class="caption" text-anchor="middle">Memories</text>
+    <path d="M474 388V347Q474 339 482 339H786Q794 339 794 331V290" class="edge" marker-end="url(#arrow)"/>
+    <path d="M604 429H664" class="edge" marker-end="url(#arrow)"/>
+    <text x="634" y="419" class="caption" text-anchor="middle">Recall</text>
+    <path d="M924 429H984" class="edge" marker-end="url(#arrow)" stroke-dasharray="6 4"/>
+    <text x="954" y="419" class="caption" text-anchor="middle">Optional</text>
+    <path d="M1121 208V192Q1121 184 1129 184H1308Q1316 184 1316 176V77Q1316 69 1324 69H1340" class="edge" marker-end="url(#arrow)"/>
+    <path d="M1244 242H1284Q1292 242 1292 234V197Q1292 189 1300 189H1340" class="edge" marker-end="url(#arrow)"/>
+    <path d="M1244 256H1284Q1292 256 1292 264V301Q1292 309 1300 309H1340" class="edge" marker-end="url(#arrow)"/>
+    <path d="M1114 290V306Q1114 314 1122 314H1308Q1316 314 1316 322V421Q1316 429 1324 429H1340" class="edge" marker-end="url(#arrow)"/>
+
+    <g class="node write" transform="translate(24 28)"><title>Guided onboarding</title><rect width="260" height="82"/><text x="12" y="25" class="label">Guided onboarding</text><text x="12" y="48" class="sub">Project setup, storage and model steps</text><text x="12" y="68" class="tag">Bundled guide for agents</text></g>
+    <g class="node write" transform="translate(344 28)"><title>Explicit indexing</title><rect width="260" height="82"/><text x="12" y="25" class="label">Explicit indexing · index</text><text x="12" y="48" class="sub">Scan managed sources; publish atomically</text><text x="12" y="68" class="tag">Queries never rebuild the snapshot</text></g>
+    <g class="node read" transform="translate(664 28)"><title>Structure and stack snapshot</title><rect width="260" height="82"/><text x="12" y="25" class="label">Structure + stack snapshot</text><text x="12" y="48" class="sub">Coverage, relations, declared manifests</text><text x="12" y="68" class="tag">REV 9 · supported manifest files</text></g>
+    <g class="node read" transform="translate(984 28)"><title>Live checks, at most 32 files</title><rect width="260" height="82"/><text x="12" y="25" class="label">Live checks · up to 32 files</text><text x="12" y="48" class="sub">Targets, endpoints and related configs</text><text x="12" y="68" class="tag">Scoped checks, not a full scan</text></g>
+    <g class="node read" transform="translate(24 208)"><title>MCP session service</title><rect width="260" height="82"/><text x="12" y="25" class="label">MCP session service</text><text x="12" y="48" class="sub">Starts even for unbound projects</text><text x="12" y="68" class="tag">Only resume until explicit setup</text></g>
+    <g class="node entry" transform="translate(344 208)"><title>Read-only context and stack tools</title><rect width="260" height="82"/><text x="12" y="25" class="label">Read-only · context / stack</text><text x="12" y="48" class="sub">CLI and MCP share project queries</text><text x="12" y="68" class="tag">stack reads snapshots; never refreshes</text></g>
+    <g class="node read" transform="translate(664 208)"><title>Bound project view</title><rect width="260" height="82"/><text x="12" y="25" class="label">Bound project view</text><text x="12" y="48" class="sub">SQLite / FTS · verify root and project ID</text><text x="12" y="68" class="tag">Default .loom or chosen local path</text></g>
+    <g class="node output" transform="translate(984 208)"><title>Evidence within one byte budget</title><rect width="260" height="82"/><text x="12" y="25" class="label">Evidence within one byte budget</text><text x="12" y="48" class="sub">Warnings first; complete redacted lines</text><text x="12" y="68" class="tag">1,500 UTF-8 bytes by default</text></g>
+    <g class="node optional" transform="translate(24 388)"><title>Import selected legacy memories</title><rect width="260" height="82"/><text x="12" y="25" class="label">Import selected old memories</text><text x="12" y="48" class="sub">Preview before writing</text><text x="12" y="68" class="tag">Optional migration · no old service</text></g>
+    <g class="node read" transform="translate(344 388)"><title>File roles and anchored lessons</title><rect width="260" height="82"/><text x="12" y="25" class="label">Roles + anchored lessons</text><text x="12" y="48" class="sub">Roles need review; anchors aid recall</text><text x="12" y="68" class="tag">Path locators stay local</text></g>
+    <g class="node read" transform="translate(664 388)"><title>Memory retrieval</title><rect width="260" height="82"/><text x="12" y="25" class="label">Memory retrieval · recall</text><text x="12" y="48" class="sub">Anchor-first; hybrid is optional</text><text x="12" y="68" class="tag">On model failure, use keywords</text></g>
+    <g class="node model" transform="translate(984 388)"><title>External models, off by default</title><rect width="260" height="82"/><text x="12" y="25" class="label">External models · off by default</text><text x="12" y="48" class="sub">Local embeddings / reranking supported</text><text x="12" y="68" class="tag">Cloud endpoints require HTTPS</text></g>
+    <g class="node output" transform="translate(1340 28)"><title>Identity and active constraints</title><rect width="260" height="82"/><text x="12" y="25" class="label">1 · Identity + constraints</text><text x="12" y="48" class="sub">Goals take effect only when confirmed</text><text x="12" y="68" class="tag">Warn when constraints are omitted</text></g>
+    <g class="node output" transform="translate(1340 148)"><title>Structural evidence</title><rect width="260" height="82"/><text x="12" y="25" class="label">2 · Structural evidence</text><text x="12" y="48" class="sub">Separate certain from likely links</text><text x="12" y="68" class="tag">explain looks out; impact looks in</text></g>
+    <g class="node output" transform="translate(1340 268)"><title>Roles and experience</title><rect width="260" height="82"/><text x="12" y="25" class="label">3 · Roles + experience</text><text x="12" y="48" class="sub">Show review state, source and ID</text><text x="12" y="68" class="tag">A role is not proof of a dependency</text></g>
+    <g class="node output" transform="translate(1340 388)"><title>Gaps and next steps</title><rect width="260" height="82"/><text x="12" y="25" class="label">4 · Gaps + next steps</text><text x="12" y="48" class="sub">Uncovered, uncertain, changed, omitted</text><text x="12" y="68" class="tag">Suggest what to inspect next</text></g>
+  </g>
+
+  <rect x="24" y="605" width="1576" height="213" rx="8" fill="#eef3ef" stroke="#d4e0d7"/>
+  <text x="40" y="636" class="section">What can a snapshot prove?</text>
+  <text class="body"><tspan x="40" y="663">found is evidence, not completeness.</tspan><tspan x="40" y="681">gap means coverage is incomplete.</tspan></text>
+  <text class="body"><tspan x="40" y="710">none_in_snapshot applies only to</tspan><tspan x="40" y="728">this snapshot and query direction.</tspan></text>
+  <text class="body"><tspan x="40" y="757">Live checks miss new files. A root or</tspan><tspan x="40" y="775">project-ID mismatch means stop.</tspan></text>
+  <path stroke="#c6d6cb" d="M418 621V802"/>
+  <text x="434" y="636" class="section">Where does data live?</text>
+  <text class="body"><tspan x="434" y="663">Database location is local config, not</tspan><tspan x="434" y="681">a project fact; .loom/database.path records it.</tspan></text>
+  <text class="body"><tspan x="434" y="710">loom db move copies and verifies before</tspan><tspan x="434" y="728">switching locations, even across drives.</tspan></text>
+  <text class="body"><tspan x="434" y="757">storage.data_dir changes the default</tspan><tspan x="434" y="775">for new projects only.</tspan></text>
+  <path stroke="#c6d6cb" d="M812 621V802"/>
+  <text x="828" y="636" class="section">What needs human approval?</text>
+  <text class="body"><tspan x="828" y="663">CLI review-anchor needs explicit consent</tspan><tspan x="828" y="681">and a matching SHA; MCP is read-only.</tspan></text>
+  <text class="body"><tspan x="828" y="710">Ask before changing intents or roles, moving</tspan><tspan x="828" y="728">data, enabling models, sharing or deleting.</tspan></text>
+  <text class="body"><tspan x="828" y="757">Never put secret values in chat, command</tspan><tspan x="828" y="775">arguments or project files.</tspan></text>
+  <path stroke="#c6d6cb" d="M1206 621V802"/>
+  <text x="1222" y="636" class="section">What can a model see?</text>
+  <text class="body"><tspan x="1222" y="663">Only redacted active-memory text and</tspan><tspan x="1222" y="681">the query are sent when enabled.</tspan></text>
+  <text class="body"><tspan x="1222" y="710">No IDs, anchors, source files, intents or</tspan><tspan x="1222" y="728">roles are attached to requests.</tspan></text>
+  <text class="body"><tspan x="1222" y="757">Free text may still contain sensitive data.</tspan><tspan x="1222" y="775">Real-model gains remain unmeasured.</tspan></text>
+</svg>

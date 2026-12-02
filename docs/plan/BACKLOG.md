@@ -85,8 +85,8 @@
 | 编号 | 事项 | 说明 | 状态 |
 |---|---|---|---|
 | E-4 | 8 个旧文件不符合 rustfmt | `0543ed9` 起就有，不是回归；适合单独一次只改格式的提交。原先是 9 个，`project.rs` 在加库位置时顺带格式化了 | 待办 |
-| E-5 | 没有持续集成 | 仓库里没有工作流配置，测试只在开发机上跑 | 待办 |
-| E-7 | 把分支并入 `loom-main` | 结构修订 8 之后的四个提交在 `feat/context-storage-hybrid` 上，已推送；`loom-main` 停在 `cc2a954` | 快进合并并推送，或开一个合并请求 | 要你定 |
+| E-5 | 没有持续集成 | 已新增 Windows x64/MSVC PR 与 main 工作流：全工作区测试、check、严格 Clippy；`main` 保护要求这些检查通过并等待人工批准 | 首次 PR 验证后，将固定检查名设为必需并确认 merge queue 兼容 | 首次运行验证中 |
+| E-7 | 将 `release/v0.1.0-rc.1` 合入公开 `main` | 候选分支与 prerelease 已发布；待 PR 审查。原本要求的本机 ZIP/MCP 验证已完成 | Windows CI 全绿且至少一名非作者批准后，由 GitHub auto-merge 合入 | PR/规则配置中 |
 
 ## 不做或暂缓
 

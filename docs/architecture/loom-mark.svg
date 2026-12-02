@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="52" height="48" viewBox="24 20 48 44" role="img" aria-labelledby="loom-mark-title">
+  <title id="loom-mark-title">Loom woven mark</title>
+  <path d="M32 34h34 M32 44h34 M32 54h34" stroke="#88b5a4" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M38 61V28 M49 61V28 M60 61V28" stroke="#245e51" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M34 34h8 M45 44h8 M56 54h8" stroke="#88b5a4" stroke-width="3" fill="none"/>
+</svg>
