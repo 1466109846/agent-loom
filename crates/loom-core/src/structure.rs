@@ -1,5 +1,6 @@
 //! 结构是显式刷新、可重建的项目快照，不是实时调用图。
 mod index;
+mod profile;
 pub(crate) mod query;
 mod resolve;
 mod rust_declarations;
@@ -17,7 +18,7 @@ use std::{
 use serde::Serialize;
 
 // 独立于项目身份库版本；修改提取或解析语义时递增，由下一次显式索引重算。
-const REVISION: i64 = 8;
+const REVISION: i64 = 9;
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS structure_snapshot(
  singleton INTEGER PRIMARY KEY CHECK(singleton=1), revision INTEGER NOT NULL,
@@ -85,7 +86,18 @@ CREATE TABLE IF NOT EXISTS structure_input_files(
  PRIMARY KEY(kind,path)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS structure_local_exclude ON structure_input_files(path)
  WHERE kind='rules' AND path GLOB '*/info/exclude';
+CREATE TABLE IF NOT EXISTS structure_stack_meta(
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1), truncated INTEGER NOT NULL, omitted INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS structure_stack_manifests(
+ path TEXT PRIMARY KEY, ecosystem TEXT NOT NULL, state TEXT NOT NULL, digest TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS structure_stack_dependencies(
+ manifest_path TEXT NOT NULL REFERENCES structure_stack_manifests(path) ON DELETE CASCADE,
+ name TEXT NOT NULL, kind TEXT NOT NULL, framework TEXT,
+ PRIMARY KEY(manifest_path,name,kind)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS structure_stack_framework ON structure_stack_dependencies(framework,name);
 ";
+
+pub use profile::{ProjectStack, StackDependency, StackManifest};
 
 #[derive(Debug, Default, Serialize)]
 pub struct IndexReport {

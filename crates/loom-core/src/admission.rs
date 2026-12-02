@@ -40,7 +40,9 @@ pub fn check(ty: MemoryType, title: &str, body: &str) -> Verdict {
         return Verdict::Reject("标题不能为空".into());
     }
     if tlen > MAX_TITLE_CHARS {
-        return Verdict::Reject(format!("标题 {tlen} 字符，超过上限 {MAX_TITLE_CHARS}，请精简"));
+        return Verdict::Reject(format!(
+            "标题 {tlen} 字符，超过上限 {MAX_TITLE_CHARS}，请精简"
+        ));
     }
     if blen < MIN_BODY_CHARS {
         return Verdict::Reject(format!(
@@ -54,7 +56,8 @@ pub fn check(ty: MemoryType, title: &str, body: &str) -> Verdict {
     }
     if RESTATES_CODE.is_match(body) && !WHY_SIGNALS.is_match(body) {
         return Verdict::Reject(
-            "内容像是在复述代码本身（读源码就能知道）；只保存读代码推断不出来、且能防止出错的信息".into(),
+            "内容像是在复述代码本身（读源码就能知道）；只保存读代码推断不出来、且能防止出错的信息"
+                .into(),
         );
     }
 
@@ -62,8 +65,10 @@ pub fn check(ty: MemoryType, title: &str, body: &str) -> Verdict {
     if ty == MemoryType::Progress {
         hints.push("进度类信息更适合写进任务画布（canvas），它会在任务结束后自然过期".into());
     }
-    if matches!(ty, MemoryType::Gotcha | MemoryType::Bugfix | MemoryType::ErrorPattern)
-        && !WHY_SIGNALS.is_match(body)
+    if matches!(
+        ty,
+        MemoryType::Gotcha | MemoryType::Bugfix | MemoryType::ErrorPattern
+    ) && !WHY_SIGNALS.is_match(body)
     {
         hints.push("建议补一句原因或后果，方便以后判断这条是否仍然成立".into());
     }
@@ -92,15 +97,28 @@ mod tests {
 
     #[test]
     fn length_limits() {
-        assert!(matches!(check(MemoryType::Decision, "", "正文足够长的内容"), Verdict::Reject(_)));
-        assert!(matches!(check(MemoryType::Decision, "t", "短"), Verdict::Reject(_)));
+        assert!(matches!(
+            check(MemoryType::Decision, "", "正文足够长的内容"),
+            Verdict::Reject(_)
+        ));
+        assert!(matches!(
+            check(MemoryType::Decision, "t", "短"),
+            Verdict::Reject(_)
+        ));
         let long = "字".repeat(MAX_BODY_CHARS + 1);
-        assert!(matches!(check(MemoryType::Decision, "t", &long), Verdict::Reject(_)));
+        assert!(matches!(
+            check(MemoryType::Decision, "t", &long),
+            Verdict::Reject(_)
+        ));
     }
 
     #[test]
     fn progress_gets_canvas_hint() {
-        let Verdict::Accept(h) = check(MemoryType::Progress, "M0 进度", "完成了存储层与脱敏模块的编写。") else {
+        let Verdict::Accept(h) = check(
+            MemoryType::Progress,
+            "M0 进度",
+            "完成了存储层与脱敏模块的编写。",
+        ) else {
             panic!()
         };
         assert!(h.iter().any(|s| s.contains("canvas")));

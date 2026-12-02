@@ -48,6 +48,22 @@ fn edge(target: &str, confidence: &str, line: i64) -> (String, String, i64) {
 }
 
 #[test]
+fn stack_distinguishes_missing_index_from_pre_revision_snapshot() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let store = project(temp.path(), &[("main.rs", "fn main() {}")])?;
+    assert_eq!(store.project_stack()?.status, "not_indexed");
+    store.index_structure()?;
+    store.conn.execute(
+        "UPDATE structure_snapshot SET revision=revision-1 WHERE singleton=1",
+        [],
+    )?;
+    let stale = store.project_stack()?;
+    assert_eq!(stale.status, "stale");
+    assert!(stale.manifests.is_empty() && stale.dependencies.is_empty());
+    Ok(())
+}
+
+#[test]
 fn generation_and_evidence_are_published_together_or_rolled_back() -> Result<()> {
     let temp = tempfile::tempdir()?;
     let root = temp.path();
@@ -60,7 +76,7 @@ fn generation_and_evidence_are_published_together_or_rolled_back() -> Result<()>
     let reader = ProjectLocation::select(root, Some(root), None)?.open(false)?;
     let check = |out: &QueryReport, g, edges| {
         let snapshot = out.snapshot.as_ref().unwrap();
-        assert_eq!((snapshot.generation, snapshot.revision), (Some(g), 8));
+        assert_eq!((snapshot.generation, snapshot.revision), (Some(g), 9));
         assert_eq!(
             (out.relations.len(), out.coverage.refs),
             (edges, Some(edges as i64))

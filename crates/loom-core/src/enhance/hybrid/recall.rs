@@ -119,7 +119,10 @@ fn writer(s: &Store) -> Result<Store> {
 }
 
 pub fn recall(s: &Store, q: &RecallQuery, load: impl FnOnce() -> Models) -> Result<Recall> {
-    if q.query.trim().is_empty() || !table(s, "project_semantic")? {
+    if q.query.trim().is_empty()
+        || crate::search::is_anchor_locator(&q.query)
+        || !table(s, "project_semantic")?
+    {
         return Recall::plain(s, q);
     }
     let Some(g) = checked(s, || consent(s))? else {

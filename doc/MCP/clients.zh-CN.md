@@ -111,7 +111,7 @@ dsh --profile web --patch "C:/Tools/Loom/loom.patch.yml"
 ## 验证的是项目，不只是连接
 
 1. 在目标工作区启动客户端并调用 Loom 的 `resume`。**未绑定**也能握手，此时只有 `resume` 一个工具。若提示“身份不符”或已绑定的库丢失，先排查，不要新建空库顶替。
-2. 真正的新项目照 `loom guide` 或[首次使用流程](README.zh-CN.md#workflow)执行；绑定后同一服务可提供 **17 个工具**。客户端缓存旧列表时重连。
+2. 真正的新项目照 `loom guide` 或[首次使用流程](README.zh-CN.md#workflow)执行；绑定后同一服务可提供 **18 个工具**。客户端缓存旧列表时重连。
 3. 核对 `resume` 的项目标识和根目录。没收到自动开场快照时，调 `overview` 看已确认的目标和红线；再对一个实际已索引文件调 `context`，验证从客户端到项目库的完整路径。
 
-**实测范围：** ZCode 已在本机调通工具；Claude Code 显示 `Connected`；Codex 已登记并回读配置。独立 stdio 握手核对了 17 个工具及项目身份。Pi、dsh 的例子依据上游文档或随包模板，**不是**真实宿主端到端成绩。净机和各宿主“未绑定 → 刷出工具”的实测仍列在[预期欠账](../../docs/DESIGN.md#design-debt)。
+**实测范围：** 之前的 ZCode 会话已调通工具；Claude Code 显示 `Connected`；Codex 已登记并回读配置。2026-12-02 当前源码 release 的独立 stdio 握手列出 18 个工具并成功调用 `stack`。但 ZCode 用户配置目前指向 SHA 为 `d28be0a8…` 的旧程序，该文件仍只列 17 个工具；没有替换该文件或重连 ZCode，因此不能说新增工具已在当前 ZCode 会话中生效。Pi、dsh 的例子依据上游文档或随包模板，**不是**真实宿主端到端成绩。净机和各宿主“未绑定 → 刷出工具”的实测仍列在[预期欠账](../../docs/DESIGN.md#design-debt)。

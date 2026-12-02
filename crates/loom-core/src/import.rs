@@ -85,7 +85,11 @@ fn parse_tags(raw: &str) -> Vec<String> {
             .filter(|s| !s.is_empty())
             .collect();
     }
-    if raw.is_empty() { Vec::new() } else { vec![raw.to_string()] }
+    if raw.is_empty() {
+        Vec::new()
+    } else {
+        vec![raw.to_string()]
+    }
 }
 
 fn map_status(s: &str) -> Option<&'static str> {
@@ -112,11 +116,20 @@ pub fn parse_page(file: &Path, text: &str) -> std::result::Result<WikiPage, Stri
     if kv.get("generator").map(String::as_str) != Some(GENERATOR) {
         return Err("不是 oh-memos 导出页".into());
     }
-    let legacy_id = kv.get("id").filter(|s| !s.is_empty()).ok_or("缺少 id")?.clone();
+    let legacy_id = kv
+        .get("id")
+        .filter(|s| !s.is_empty())
+        .ok_or("缺少 id")?
+        .clone();
     let ty_raw = kv.get("type").ok_or("缺少 type")?;
     let mem_type: MemoryType = ty_raw.parse().map_err(|_| format!("未知类型 {ty_raw}"))?;
     let status = map_status(kv.get("status").map(String::as_str).unwrap_or(""))
-        .ok_or_else(|| format!("状态 {} 不导入", kv.get("status").cloned().unwrap_or_default()))?
+        .ok_or_else(|| {
+            format!(
+                "状态 {} 不导入",
+                kv.get("status").cloned().unwrap_or_default()
+            )
+        })?
         .to_string();
 
     // 正文：取第一个 `# ` 作为标题，去掉末尾的 `## 关联` 段（关系边当前不迁移）。
@@ -135,7 +148,13 @@ pub fn parse_page(file: &Path, text: &str) -> std::result::Result<WikiPage, Stri
     }
     let body = body_lines.join("\n").trim().to_string();
     if title.is_empty() {
-        title = body.lines().next().unwrap_or_default().chars().take(60).collect();
+        title = body
+            .lines()
+            .next()
+            .unwrap_or_default()
+            .chars()
+            .take(60)
+            .collect();
     }
     if body.is_empty() {
         return Err("正文为空".into());
@@ -167,10 +186,17 @@ pub fn parse_page(file: &Path, text: &str) -> std::result::Result<WikiPage, Stri
 
 /// 导入目录（wiki 根目录或其 `pages/` 子目录均可）。`apply = false` 时只统计不写入。
 pub fn import_oh_memos_wiki(store: &Store, dir: &Path, apply: bool) -> Result<ImportReport> {
-    let pages_dir = if dir.join("pages").is_dir() { dir.join("pages") } else { dir.to_path_buf() };
+    let pages_dir = if dir.join("pages").is_dir() {
+        dir.join("pages")
+    } else {
+        dir.to_path_buf()
+    };
     anyhow::ensure!(pages_dir.is_dir(), "目录不存在: {}", pages_dir.display());
 
-    let mut report = ImportReport { dry_run: !apply, ..Default::default() };
+    let mut report = ImportReport {
+        dry_run: !apply,
+        ..Default::default()
+    };
     let mut files: Vec<PathBuf> = WalkDir::new(&pages_dir)
         .into_iter()
         .filter_map(|e| e.ok())
@@ -179,10 +205,18 @@ pub fn import_oh_memos_wiki(store: &Store, dir: &Path, apply: bool) -> Result<Im
         .collect();
     files.sort();
 
-    let tx_guard = if apply { Some(store.conn.unchecked_transaction()?) } else { None };
+    let tx_guard = if apply {
+        Some(store.conn.unchecked_transaction()?)
+    } else {
+        None
+    };
     for file in files {
         report.scanned += 1;
-        let name = file.strip_prefix(&pages_dir).unwrap_or(&file).display().to_string();
+        let name = file
+            .strip_prefix(&pages_dir)
+            .unwrap_or(&file)
+            .display()
+            .to_string();
         let text = std::fs::read_to_string(&file)
             .with_context(|| format!("读取失败: {}", file.display()))?;
         let page = match parse_page(&file, &text) {
@@ -279,7 +313,10 @@ mod tests {
 
         let s = Store::open_in_memory().unwrap();
         let dry = import_oh_memos_wiki(&s, dir.path(), false).unwrap();
-        assert_eq!((dry.scanned, dry.parsed, dry.created, dry.skipped.len()), (2, 1, 1, 1));
+        assert_eq!(
+            (dry.scanned, dry.parsed, dry.created, dry.skipped.len()),
+            (2, 1, 1, 1)
+        );
         assert_eq!(s.count().unwrap(), 0);
 
         let real = import_oh_memos_wiki(&s, dir.path(), true).unwrap();

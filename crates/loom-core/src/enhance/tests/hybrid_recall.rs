@@ -332,6 +332,25 @@ fn consent_scopes_each_origin_and_recall_backfills_only_batch_minus_one() {
         calls.lock().unwrap().as_slice(),
         &[json!(["查询", "主题1\n知识"])]
     );
+    let anchor_path = "src/private_module.rs";
+    std::fs::create_dir_all(_dir.path().join("src")).unwrap();
+    std::fs::write(_dir.path().join(anchor_path), "pub fn loaded() {}\n").unwrap();
+    s.index_structure().unwrap();
+    record(&s, 9, "路径只在锚点中", "定位到这里时先检查回滚不变量");
+    s.conn
+        .execute(
+            "INSERT INTO anchors(memory_id,path,symbol,sha256_at_save) VALUES(?1,?2,'',NULL)",
+            rusqlite::params![id(9), anchor_path],
+        )
+        .unwrap();
+    let path_hit = hybrid::recall(&reader, &q(anchor_path), m).unwrap();
+    assert!(path_hit.heading.is_empty());
+    assert!(path_hit.hits.iter().any(|hit| hit.memory.id == id(9)));
+    assert_eq!(
+        calls.lock().unwrap().as_slice(),
+        &[json!(["查询", "主题1\n知识"])]
+    );
+
     hybrid::disable(&s, false).unwrap();
     assert!(
         hybrid::recall(&reader, &query, || panic!())

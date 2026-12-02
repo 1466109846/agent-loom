@@ -357,7 +357,7 @@ pub(super) fn recall_preview(hits: &[Hit], mut out: String) -> String {
 
 #[cfg(test)]
 mod tests {
-    use crate::{LoomServer, Parameters, RecallArgs, ResumeArgs};
+    use crate::{LoomServer, ManageArgs, Parameters, RecallArgs, ResumeArgs};
     use loom_core::project::{Bind, ProjectLocation};
     use loom_core::{MemoryType, NewMemory, Store};
     use std::{fs, path::PathBuf};
@@ -400,6 +400,54 @@ mod tests {
             panic!("{saved:?}")
         };
         id
+    }
+
+    #[tokio::test]
+    async fn stack_reads_indexed_manifests_and_mcp_cannot_write_anchor_reviews()
+    -> anyhow::Result<()> {
+        let project = Project::new();
+        let store = project.open();
+        let id = remember(
+            &store,
+            "启动入口约束",
+            "插件通过启动入口加载，删除后会在进程启动时失败。",
+            vec!["boot.rs#boot".into()],
+        );
+        fs::write(project.0.join("boot.rs"), "pub fn boot() {}\n")?;
+        fs::write(
+            project.0.join("Cargo.toml"),
+            "[package]\nname=\"demo\"\nversion=\"0.1.0\"\n[dependencies]\naxum=\"0.8\"\n",
+        )?;
+        store.index_structure()?;
+        let server = LoomServer::new(store);
+        let profile = server
+            .stack()
+            .await
+            .map_err(|error| anyhow::anyhow!(error))?;
+        assert!(profile.len() <= 1500 && profile.contains("Axum web framework"));
+        let detail = server
+            .manage(Parameters(ManageArgs {
+                action: "get".into(),
+                ids: vec![id.clone()],
+                by: None,
+                confirm: false,
+            }))
+            .await
+            .map_err(|error| anyhow::anyhow!(error))?;
+        assert!(detail.contains("当前指纹：") && detail.contains("boot.rs#boot"));
+        let rejected = server
+            .manage(Parameters(ManageArgs {
+                action: "review_anchor".into(),
+                ids: vec![id],
+                by: None,
+                confirm: true,
+            }))
+            .await;
+        assert!(
+            rejected.is_err(),
+            "MCP must not claim user consent for review writes"
+        );
+        Ok(())
     }
 
     #[test]

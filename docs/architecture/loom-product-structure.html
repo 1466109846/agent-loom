@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark" data-preset="classic">
+<html lang="en" data-theme="dark" data-preset="classic">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="generator" content="archify 2.14.0">
-  <title>Loom 产品结构图</title>
+  <title>Loom 产品结构图 Diagram</title>
   <script>
     // Resolve the theme before first paint so light-preference users don't
     // see a dark flash. The toolbar script below re-applies with UI state.
@@ -31,7 +31,14 @@
       } catch (_) {}
     })();
   </script>
-  <!-- 社区图只使用系统字体，离线打开时无需请求外部资源。 -->
+  <!-- Async font load: a blackholed network must not block first paint.
+       The body font stack falls back to system monospace until it lands. -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  </noscript>
   <style>
     /* ==========================================================
        THEME VARIABLES — switch by toggling [data-theme] on <html>
@@ -2792,9 +2799,6 @@
       .cards { margin-top: 1rem; }
       .card { padding: 1rem; }
     }
-    @media screen and (min-width: 721px) {
-      html:not([data-embed="true"]) .diagram-container { padding-bottom: 2.5rem; }
-    }
     @media (min-width: 768px) and (max-height: 920px) {
       .header { margin-bottom: 0.875rem; }
       .cards { margin-top: 0.75rem; }
@@ -3486,8 +3490,6 @@
       }
       .toolbar {
         position: relative;
-        inset: auto;
-        flex-wrap: wrap;
         justify-content: flex-end;
         width: max-content;
         max-width: 100%;
@@ -3890,10 +3892,6 @@
        authored structure and primary labels, READ restores relationship labels
        and node context, and FULL restores tags and fine annotations. Semantic
        intent can reveal the relevant detail without moving any geometry. */
-    svg [data-node-id] text { font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; }
-    svg [data-node-id] [data-detail-anchor] { font-size: 16px; }
-    svg [data-node-id] [data-detail="context"] { font-size: 12px; }
-    svg [data-node-id] [data-detail="fine"] { font-size: 11px; }
     svg [data-detail] { transition: opacity 160ms ease; }
     svg [data-detail-anchor] {
       transform-box: fill-box;
@@ -3901,7 +3899,8 @@
       transition: transform 160ms ease;
     }
     .diagram-container[data-detail-level="map"] svg [data-detail="context"],
-    .diagram-container[data-detail-level="map"] svg [data-detail="fine"] {
+    .diagram-container[data-detail-level="map"] svg [data-detail="fine"],
+    .diagram-container[data-detail-level="read"] svg [data-detail="fine"] {
       opacity: 0;
       pointer-events: none;
     }
@@ -4731,25 +4730,6 @@
       .source-evidence-beacon,
       svg [data-node-id], svg [data-edge-from], svg [data-detail], svg [data-detail-anchor], svg [data-legend-hit], svg { transition: none !important; }
     }
-
-    #node-models > .c-cloud, #node-import > .c-external { stroke-dasharray: 6 4; }
-    path[data-edge-from="recall"][data-edge-to="models"] { stroke: var(--cloud-stroke); stroke-width: 2; }
-    svg g[data-edge-label] text { font: 12px "Microsoft YaHei", "PingFang SC", sans-serif; }
-    .card h3 { font-size: 1rem; }
-    .card ul { font-size: 0.875rem; line-height: 1.6; }
-    .card li + li { margin-top: 0.5rem; }
-    [data-theme="light"] #node-models [data-detail="fine"] { fill: #8d540e; }
-    .mobile-columns { display: none; }
-    @media screen and (max-width: 720px) {
-      html:not([data-embed="true"]):not([data-present="true"]) .mobile-columns {
-        display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
-        margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.8rem;
-      }
-      .diagram-nav button { white-space: nowrap; }
-      .mobile-columns select { padding: 0.35rem; color: var(--text); background: var(--mask); border: 1px solid var(--panel-border); border-radius: 0.3rem; }
-      html:not([data-embed="true"]):not([data-present="true"]) .diagram-container[data-wide-diagram="true"] > svg { min-width: 1536px; }
-      .card ul { font-size: 0.875rem; }
-    }
   </style>
 </head>
 <body>
@@ -4762,7 +4742,7 @@
             aria-label="Toggle color theme"
             aria-pressed="false">
       <span id="theme-icon" class="toolbar-icon" aria-hidden="true"></span>
-      <span id="theme-label">深色</span>
+      <span id="theme-label">Dark</span>
     </button>
     <div class="preset-wrap">
       <button id="btn-preset" type="button"
@@ -4773,7 +4753,7 @@
               aria-controls="preset-menu"
               aria-keyshortcuts="S">
         <span class="preset-control-mark" aria-hidden="true"></span>
-        <span id="preset-label">样式</span>
+        <span id="preset-label">Style</span>
         <span class="toolbar-icon toolbar-chevron" aria-hidden="true"></span>
       </button>
       <div class="preset-menu" id="preset-menu" role="menu" aria-label="Visual style">
@@ -4812,7 +4792,7 @@
             aria-label="Enter presentation stage"
             aria-pressed="false">
       <span id="present-icon" class="toolbar-icon" aria-hidden="true"></span>
-      <span id="present-label">演示</span>
+      <span id="present-label">Present</span>
     </button>
     <div class="export-wrap">
       <button id="btn-export" type="button"
@@ -4821,7 +4801,7 @@
               aria-haspopup="menu"
               aria-expanded="false"
               aria-controls="export-menu">
-        导出 <span class="toolbar-icon toolbar-chevron" aria-hidden="true"></span>
+        Export <span class="toolbar-icon toolbar-chevron" aria-hidden="true"></span>
       </button>
       <div class="export-menu" id="export-menu" role="menu" aria-label="Export">
         <div class="export-menu-header" role="presentation">
@@ -4858,7 +4838,7 @@
         <div class="pulse-dot"></div>
         <h1>Loom 产品结构图</h1>
       </div>
-      <p class="subtitle">命令行与会话共用项目库。上方显式建索引，中间按快照交付 context 四区；下方的虚线是可选的导入和模型调用。</p>
+      <p class="subtitle">命令行与 MCP 会话共用项目库。显式建立结构与技术画像快照，按需只读提供 context / stack；下方虚线是可选导入与模型调用。</p>
     </div>
 
     <script id="archify-guided-views-data" type="application/json">[]</script>
@@ -4903,17 +4883,10 @@
     </div>
 
     <!-- Main Diagram -->
-    <label class="mobile-columns">横滑看图，或跳到
-      <select id="column-jump" aria-label="跳到图中的一列">
-        <option value="guide">助手接入</option><option value="index">索引与查询</option>
-        <option value="project">项目库与检索</option><option value="models">核对与可选模型</option>
-        <option value="gaps">context 四区</option>
-      </select>
-    </label>
     <div class="diagram-container" data-detail-level="read">
       <svg viewBox="0 0 1624 506" role="img" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="showcase">
         <title id="archify-diagram-title">Loom 产品结构图</title>
-        <desc id="archify-diagram-description">命令行与会话共用项目库。上方显式建索引，中间按快照交付 context 四区；下方的虚线是可选的导入和模型调用。</desc>
+        <desc id="archify-diagram-description">命令行与 MCP 会话共用项目库。显式建立结构与技术画像快照，按需只读提供 context / stack；下方虚线是可选导入与模型调用。</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -4928,7 +4901,6 @@
           <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
             <polygon points="0 0, 10 3.5, 0 7" class="m-dashed" />
           </marker>
-          <marker id="model-arrow" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="var(--cloud-stroke)"/></marker>
           <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
             <path d="M 40 0 L 0 0 0 40" class="c-grid" stroke-width="0.5"/>
           </pattern>
@@ -4953,15 +4925,15 @@
         <path data-edge-from="import" data-edge-to="knowledge" data-edge-label="经验" data-edge-key="9" data-composition-points="284,429;344,429" d="M 284 429 L 344 429" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         <path data-edge-from="knowledge" data-edge-to="project" data-edge-key="10" data-composition-points="474,388;474,339;794,339;794,290" d="M 474 388 L 474 347 Q 474 339 482 339 L 786 339 Q 794 339 794 331 L 794 290" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         <path data-edge-from="knowledge" data-edge-to="recall" data-edge-label="经验" data-edge-key="11" data-composition-points="604,429;664,429" d="M 604 429 L 664 429" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="recall" data-edge-to="models" data-edge-label="可选" data-edge-key="12" data-composition-points="924,429;984,429" d="M 924 429 L 984 429" class="a-dashed" stroke-width="1.5" marker-end="url(#model-arrow)"/>
+        <path data-edge-from="recall" data-edge-to="models" data-edge-label="可选" data-edge-key="12" data-composition-points="924,429;984,429" d="M 924 429 L 984 429" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         <path data-edge-from="compose" data-edge-to="constraints" data-edge-key="13" data-composition-points="1121,208;1121,184;1316,184;1316,69;1340,69" d="M 1121 208 L 1121 192 Q 1121 184 1129 184 L 1308 184 Q 1316 184 1316 176 L 1316 77 Q 1316 69 1324 69 L 1340 69" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         <path data-edge-from="compose" data-edge-to="relations" data-edge-key="14" data-composition-points="1244,242;1292,242;1292,189;1340,189" d="M 1244 242 L 1284 242 Q 1292 242 1292 234 L 1292 197 Q 1292 189 1300 189 L 1340 189" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         <path data-edge-from="compose" data-edge-to="roles" data-edge-key="15" data-composition-points="1244,256;1292,256;1292,309;1340,309" d="M 1244 256 L 1284 256 Q 1292 256 1292 264 L 1292 301 Q 1292 309 1300 309 L 1340 309" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         <path data-edge-from="compose" data-edge-to="gaps" data-edge-key="16" data-composition-points="1114,290;1114,314;1316,314;1316,429;1340,429" d="M 1114 290 L 1114 306 Q 1114 314 1122 314 L 1308 314 Q 1316 314 1316 322 L 1316 421 Q 1316 429 1324 429 L 1340 429" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
 
         <!-- Components -->
-        <g id="node-guide" data-node-id="guide" data-node-label="助手接入 · loom guide" tabindex="0" role="button" aria-label="查看：助手接入 · loom guide, 接入项目、搬库、启用模型的步骤随程序分发, 产品组件" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="接入项目、搬库、启用模型的步骤随程序分发" data-node-tag="提示词放进 AGENTS.md，助手照步骤做" data-node-context="产品组件">
-          <title>助手接入 · loom guide · 接入项目、搬库、启用模型的步骤随程序分发 · 产品组件 · 提示词放进 AGENTS.md，助手照步骤做</title>
+        <g id="node-guide" data-node-id="guide" data-node-label="助手接入 · loom guide" tabindex="0" role="button" aria-label="Focus 助手接入 · loom guide, 接入项目、搬库、启用模型的步骤随程序分发, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="接入项目、搬库、启用模型的步骤随程序分发" data-node-tag="提示词放进 AGENTS.md，助手照步骤做" data-node-context="Architecture component">
+          <title>助手接入 · loom guide · 接入项目、搬库、启用模型的步骤随程序分发 · Architecture component · 提示词放进 AGENTS.md，助手照步骤做</title>
           <rect x="24" y="28" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="24" y="28" width="260" height="82" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(30 34) scale(0.6875)">
@@ -4970,50 +4942,50 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="154" y="54" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">助手接入 · loom guide</text>
-        <text data-detail="context" x="154" y="77" class="t-muted" font-size="9" text-anchor="middle">接入项目、搬库、启用模型的步骤随程序分发</text>
-        <text data-detail="fine" x="154" y="99" class="t-frontend" font-size="7" text-anchor="middle">提示词放进 AGENTS.md，助手照步骤做</text>
+          <text data-detail-anchor x="154" y="67" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">助手接入 · loom guide</text>
+        <text data-detail="context" x="154" y="83" class="t-muted" font-size="9" text-anchor="middle">接入项目、搬库、启用模型的步骤随程序分发</text>
+        <text data-detail="fine" x="154" y="102" class="t-frontend" font-size="7" text-anchor="middle">提示词放进 AGENTS.md，助手照步骤做</text>
         </g>
 
-        <g id="node-index" data-node-id="index" data-node-label="显式写入 · index" tabindex="0" role="button" aria-label="查看：显式写入 · index, 扫描受管源码，成功后才发布快照, 产品组件" aria-pressed="false" data-node-kind="backend" data-node-sublabel="扫描受管源码，成功后才发布快照" data-node-tag="独立操作，查询不重建索引" data-node-context="产品组件">
-          <title>显式写入 · index · 扫描受管源码，成功后才发布快照 · 产品组件 · 独立操作，查询不重建索引</title>
+        <g id="node-index" data-node-id="index" data-node-label="显式写入 · index" tabindex="0" role="button" aria-label="Focus 显式写入 · index, 扫描受管源码，成功后才发布快照, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="扫描受管源码，成功后才发布快照" data-node-tag="独立操作，查询不重建索引" data-node-context="Architecture component">
+          <title>显式写入 · index · 扫描受管源码，成功后才发布快照 · Architecture component · 独立操作，查询不重建索引</title>
           <rect x="344" y="28" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="344" y="28" width="260" height="82" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(350 34) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-detail-anchor x="474" y="54" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">显式写入 · index</text>
-        <text data-detail="context" x="474" y="77" class="t-muted" font-size="9" text-anchor="middle">扫描受管源码，成功后才发布快照</text>
-        <text data-detail="fine" x="474" y="99" class="t-backend" font-size="7" text-anchor="middle">独立操作，查询不重建索引</text>
+          <text data-detail-anchor x="474" y="67" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">显式写入 · index</text>
+        <text data-detail="context" x="474" y="83" class="t-muted" font-size="9" text-anchor="middle">扫描受管源码，成功后才发布快照</text>
+        <text data-detail="fine" x="474" y="102" class="t-backend" font-size="7" text-anchor="middle">独立操作，查询不重建索引</text>
         </g>
 
-        <g id="node-snapshot" data-node-id="snapshot" data-node-label="结构快照与覆盖" tabindex="0" role="button" aria-label="查看：结构快照与覆盖, 受管、已解析、未覆盖；排除另计, 产品组件" aria-pressed="false" data-node-kind="database" data-node-sublabel="受管、已解析、未覆盖；排除另计" data-node-tag="generation · 规则与语言配置指纹" data-node-context="产品组件">
-          <title>结构快照与覆盖 · 受管、已解析、未覆盖；排除另计 · 产品组件 · generation · 规则与语言配置指纹</title>
+        <g id="node-snapshot" data-node-id="snapshot" data-node-label="结构快照 + 技术画像" tabindex="0" role="button" aria-label="Focus 结构快照 + 技术画像, 结构、覆盖与受管清单画像, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="结构、覆盖与受管清单画像" data-node-tag="REV 9 · 来自受管的支持清单" data-node-context="Architecture component">
+          <title>结构快照 + 技术画像 · 结构、覆盖与受管清单画像 · Architecture component · REV 9 · 来自受管的支持清单</title>
           <rect x="664" y="28" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="664" y="28" width="260" height="82" rx="6" class="c-database" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(670 34) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-detail-anchor x="794" y="54" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">结构快照与覆盖</text>
-        <text data-detail="context" x="794" y="77" class="t-muted" font-size="9" text-anchor="middle">受管、已解析、未覆盖；排除另计</text>
-        <text data-detail="fine" x="794" y="99" class="t-database" font-size="7" text-anchor="middle">generation · 规则与语言配置指纹</text>
+          <text data-detail-anchor x="794" y="67" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">结构快照 + 技术画像</text>
+        <text data-detail="context" x="794" y="83" class="t-muted" font-size="9" text-anchor="middle">结构、覆盖与受管清单画像</text>
+        <text data-detail="fine" x="794" y="102" class="t-database" font-size="7" text-anchor="middle">REV 9 · 来自受管的支持清单</text>
         </g>
 
-        <g id="node-verify" data-node-id="verify" data-node-label="现场核对 · 最多 32 个文件" tabindex="0" role="button" aria-label="查看：现场核对 · 最多 32 个文件, 核对目标、关系端点、声明链及相关配置, 产品组件" aria-pressed="false" data-node-kind="backend" data-node-sublabel="核对目标、关系端点、声明链及相关配置" data-node-tag="只核对结果所涉范围，不是全库扫描" data-node-context="产品组件">
-          <title>现场核对 · 最多 32 个文件 · 核对目标、关系端点、声明链及相关配置 · 产品组件 · 只核对结果所涉范围，不是全库扫描</title>
+        <g id="node-verify" data-node-id="verify" data-node-label="现场核对 · 最多 32 个文件" tabindex="0" role="button" aria-label="Focus 现场核对 · 最多 32 个文件, 核对目标、关系端点、声明链及相关配置, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="核对目标、关系端点、声明链及相关配置" data-node-tag="只核对结果所涉范围，不是全库扫描" data-node-context="Architecture component">
+          <title>现场核对 · 最多 32 个文件 · 核对目标、关系端点、声明链及相关配置 · Architecture component · 只核对结果所涉范围，不是全库扫描</title>
           <rect x="984" y="28" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="984" y="28" width="260" height="82" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(990 34) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-detail-anchor x="1114" y="54" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">现场核对 · 最多 32 个文件</text>
-        <text data-detail="context" x="1114" y="77" class="t-muted" font-size="9" text-anchor="middle">核对目标、关系端点、声明链及相关配置</text>
-        <text data-detail="fine" x="1114" y="99" class="t-backend" font-size="7" text-anchor="middle">只核对结果所涉范围，不是全库扫描</text>
+          <text data-detail-anchor x="1114" y="67" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">现场核对 · 最多 32 个文件</text>
+        <text data-detail="context" x="1114" y="83" class="t-muted" font-size="9" text-anchor="middle">核对目标、关系端点、声明链及相关配置</text>
+        <text data-detail="fine" x="1114" y="102" class="t-backend" font-size="7" text-anchor="middle">只核对结果所涉范围，不是全库扫描</text>
         </g>
 
-        <g id="node-session" data-node-id="session" data-node-label="MCP 会话服务" tabindex="0" role="button" aria-label="查看：MCP 会话服务, 未绑定也能启动，此时只提供 resume, 产品组件" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="未绑定也能启动，此时只提供 resume" data-node-tag="绑定后原进程即用；每次调用开库、关库" data-node-context="产品组件">
-          <title>MCP 会话服务 · 未绑定也能启动，此时只提供 resume · 产品组件 · 绑定后原进程即用；每次调用开库、关库</title>
+        <g id="node-session" data-node-id="session" data-node-label="MCP 会话服务" tabindex="0" role="button" aria-label="Focus MCP 会话服务, 未绑定也能启动，此时只提供 resume, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="未绑定也能启动，此时只提供 resume" data-node-tag="绑定后原进程即用；每次调用开库、关库" data-node-context="Architecture component">
+          <title>MCP 会话服务 · 未绑定也能启动，此时只提供 resume · Architecture component · 绑定后原进程即用；每次调用开库、关库</title>
           <rect x="24" y="208" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="24" y="208" width="260" height="82" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(30 214) scale(0.6875)">
@@ -5022,13 +4994,13 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="154" y="234" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">MCP 会话服务</text>
-        <text data-detail="context" x="154" y="257" class="t-muted" font-size="9" text-anchor="middle">未绑定也能启动，此时只提供 resume</text>
-        <text data-detail="fine" x="154" y="279" class="t-frontend" font-size="7" text-anchor="middle">绑定后原进程即用；每次调用开库、关库</text>
+          <text data-detail-anchor x="154" y="247" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">MCP 会话服务</text>
+        <text data-detail="context" x="154" y="263" class="t-muted" font-size="9" text-anchor="middle">未绑定也能启动，此时只提供 resume</text>
+        <text data-detail="fine" x="154" y="282" class="t-frontend" font-size="7" text-anchor="middle">绑定后原进程即用；每次调用开库、关库</text>
         </g>
 
-        <g id="node-context" data-node-id="context" data-node-label="显式只读查询 · context" tabindex="0" role="button" aria-label="查看：显式只读查询 · context, 目标文件 + explain 或 impact, 产品组件" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="目标文件 + explain 或 impact" data-node-tag="question 可给空格分隔的词；不调用模型" data-node-context="产品组件">
-          <title>显式只读查询 · context · 目标文件 + explain 或 impact · 产品组件 · question 可给空格分隔的词；不调用模型</title>
+        <g id="node-context" data-node-id="context" data-node-label="只读入口 · context / stack" tabindex="0" role="button" aria-label="Focus 只读入口 · context / stack, CLI 与 MCP 共用项目查询, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="CLI 与 MCP 共用项目查询" data-node-tag="stack 只读已发布画像；不刷新索引" data-node-context="Architecture component">
+          <title>只读入口 · context / stack · CLI 与 MCP 共用项目查询 · Architecture component · stack 只读已发布画像；不刷新索引</title>
           <rect x="344" y="208" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="344" y="208" width="260" height="82" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(350 214) scale(0.6875)">
@@ -5037,26 +5009,26 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="474" y="234" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">显式只读查询 · context</text>
-        <text data-detail="context" x="474" y="257" class="t-muted" font-size="9" text-anchor="middle">目标文件 + explain 或 impact</text>
-        <text data-detail="fine" x="474" y="279" class="t-frontend" font-size="7" text-anchor="middle">question 可给空格分隔的词；不调用模型</text>
+          <text data-detail-anchor x="474" y="247" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">只读入口 · context / stack</text>
+        <text data-detail="context" x="474" y="263" class="t-muted" font-size="9" text-anchor="middle">CLI 与 MCP 共用项目查询</text>
+        <text data-detail="fine" x="474" y="282" class="t-frontend" font-size="7" text-anchor="middle">stack 只读已发布画像；不刷新索引</text>
         </g>
 
-        <g id="node-project" data-node-id="project" data-node-label="读取绑定项目的同一视图" tabindex="0" role="button" aria-label="查看：读取绑定项目的同一视图, 库默认在项目的 .loom，也可放在任意盘, 产品组件" aria-pressed="false" data-node-kind="database" data-node-sublabel="库默认在项目的 .loom，也可放在任意盘" data-node-tag="本地 SQLite / FTS · 核对根目录和项目标识" data-node-context="产品组件">
-          <title>读取绑定项目的同一视图 · 库默认在项目的 .loom，也可放在任意盘 · 产品组件 · 本地 SQLite / FTS · 核对根目录和项目标识</title>
+        <g id="node-project" data-node-id="project" data-node-label="读取绑定项目的同一视图" tabindex="0" role="button" aria-label="Focus 读取绑定项目的同一视图, 库默认在项目的 .loom，也可放在任意盘, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="库默认在项目的 .loom，也可放在任意盘" data-node-tag="本地 SQLite / FTS · 核对根目录和项目标识" data-node-context="Architecture component">
+          <title>读取绑定项目的同一视图 · 库默认在项目的 .loom，也可放在任意盘 · Architecture component · 本地 SQLite / FTS · 核对根目录和项目标识</title>
           <rect x="664" y="208" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="664" y="208" width="260" height="82" rx="6" class="c-database" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(670 214) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-detail-anchor x="794" y="234" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">读取绑定项目的同一视图</text>
-        <text data-detail="context" x="794" y="257" class="t-muted" font-size="9" text-anchor="middle">库默认在项目的 .loom，也可放在任意盘</text>
-        <text data-detail="fine" x="794" y="279" class="t-database" font-size="7" text-anchor="middle">本地 SQLite / FTS · 核对根目录和项目标识</text>
+          <text data-detail-anchor x="794" y="247" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">读取绑定项目的同一视图</text>
+        <text data-detail="context" x="794" y="263" class="t-muted" font-size="9" text-anchor="middle">库默认在项目的 .loom，也可放在任意盘</text>
+        <text data-detail="fine" x="794" y="282" class="t-database" font-size="7" text-anchor="middle">本地 SQLite / FTS · 核对根目录和项目标识</text>
         </g>
 
-        <g id="node-compose" data-node-id="compose" data-node-label="按一份预算交付四区" tabindex="0" role="button" aria-label="查看：按一份预算交付四区, 优先保留警示，只放完整的脱敏证据行, 产品组件" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="优先保留警示，只放完整的脱敏证据行" data-node-tag="默认 1500 UTF-8 字节 · 非词元" data-node-context="产品组件">
-          <title>按一份预算交付四区 · 优先保留警示，只放完整的脱敏证据行 · 产品组件 · 默认 1500 UTF-8 字节 · 非词元</title>
+        <g id="node-compose" data-node-id="compose" data-node-label="按一份预算交付四区" tabindex="0" role="button" aria-label="Focus 按一份预算交付四区, 优先保留警示，只放完整的脱敏证据行, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="优先保留警示，只放完整的脱敏证据行" data-node-tag="默认 1500 UTF-8 字节 · 非词元" data-node-context="Architecture component">
+          <title>按一份预算交付四区 · 优先保留警示，只放完整的脱敏证据行 · Architecture component · 默认 1500 UTF-8 字节 · 非词元</title>
           <rect x="984" y="208" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="984" y="208" width="260" height="82" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(990 214) scale(0.6875)">
@@ -5065,62 +5037,62 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="1114" y="234" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">按一份预算交付四区</text>
-        <text data-detail="context" x="1114" y="257" class="t-muted" font-size="9" text-anchor="middle">优先保留警示，只放完整的脱敏证据行</text>
-        <text data-detail="fine" x="1114" y="279" class="t-frontend" font-size="7" text-anchor="middle">默认 1500 UTF-8 字节 · 非词元</text>
+          <text data-detail-anchor x="1114" y="247" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">按一份预算交付四区</text>
+        <text data-detail="context" x="1114" y="263" class="t-muted" font-size="9" text-anchor="middle">优先保留警示，只放完整的脱敏证据行</text>
+        <text data-detail="fine" x="1114" y="282" class="t-frontend" font-size="7" text-anchor="middle">默认 1500 UTF-8 字节 · 非词元</text>
         </g>
 
-        <g id="node-import" data-node-id="import" data-node-label="旧经验按项目导入" tabindex="0" role="button" aria-label="查看：旧经验按项目导入, 源文本只读；先预演，确认后写入, 产品组件" aria-pressed="false" data-node-kind="external" data-node-sublabel="源文本只读；先预演，确认后写入" data-node-tag="可选迁移，不连接旧服务" data-node-context="产品组件">
-          <title>旧经验按项目导入 · 源文本只读；先预演，确认后写入 · 产品组件 · 可选迁移，不连接旧服务</title>
+        <g id="node-import" data-node-id="import" data-node-label="旧经验按项目导入" tabindex="0" role="button" aria-label="Focus 旧经验按项目导入, 源文本只读；先预演，确认后写入, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="源文本只读；先预演，确认后写入" data-node-tag="可选迁移，不连接旧服务" data-node-context="Architecture component">
+          <title>旧经验按项目导入 · 源文本只读；先预演，确认后写入 · Architecture component · 可选迁移，不连接旧服务</title>
           <rect x="24" y="388" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="24" y="388" width="260" height="82" rx="6" class="c-external" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(30 394) scale(0.6875)">
             <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
-          <text data-detail-anchor x="154" y="414" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">旧经验按项目导入</text>
-        <text data-detail="context" x="154" y="437" class="t-muted" font-size="9" text-anchor="middle">源文本只读；先预演，确认后写入</text>
-        <text data-detail="fine" x="154" y="459" class="t-external" font-size="7" text-anchor="middle">可选迁移，不连接旧服务</text>
+          <text data-detail-anchor x="154" y="427" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">旧经验按项目导入</text>
+        <text data-detail="context" x="154" y="443" class="t-muted" font-size="9" text-anchor="middle">源文本只读；先预演，确认后写入</text>
+        <text data-detail="fine" x="154" y="462" class="t-external" font-size="7" text-anchor="middle">可选迁移，不连接旧服务</text>
         </g>
 
-        <g id="node-knowledge" data-node-id="knowledge" data-node-label="人工职责与相关经验" tabindex="0" role="button" aria-label="查看：人工职责与相关经验, 职责看复核指纹；经验先查本文件锚点, 产品组件" aria-pressed="false" data-node-kind="backend" data-node-sublabel="职责看复核指纹；经验先查本文件锚点" data-node-tag="再按 question 或符合条件的文件名补查" data-node-context="产品组件">
-          <title>人工职责与相关经验 · 职责看复核指纹；经验先查本文件锚点 · 产品组件 · 再按 question 或符合条件的文件名补查</title>
+        <g id="node-knowledge" data-node-id="knowledge" data-node-label="职责与锚点经验" tabindex="0" role="button" aria-label="Focus 职责与锚点经验, 职责需复核；路径锚点优先召回, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="职责需复核；路径锚点优先召回" data-node-tag="定位符仅本地；不随混合检索外发" data-node-context="Architecture component">
+          <title>职责与锚点经验 · 职责需复核；路径锚点优先召回 · Architecture component · 定位符仅本地；不随混合检索外发</title>
           <rect x="344" y="388" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="344" y="388" width="260" height="82" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(350 394) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-detail-anchor x="474" y="414" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">人工职责与相关经验</text>
-        <text data-detail="context" x="474" y="437" class="t-muted" font-size="9" text-anchor="middle">职责看复核指纹；经验先查本文件锚点</text>
-        <text data-detail="fine" x="474" y="459" class="t-backend" font-size="7" text-anchor="middle">再按 question 或符合条件的文件名补查</text>
+          <text data-detail-anchor x="474" y="427" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">职责与锚点经验</text>
+        <text data-detail="context" x="474" y="443" class="t-muted" font-size="9" text-anchor="middle">职责需复核；路径锚点优先召回</text>
+        <text data-detail="fine" x="474" y="462" class="t-backend" font-size="7" text-anchor="middle">定位符仅本地；不随混合检索外发</text>
         </g>
 
-        <g id="node-recall" data-node-id="recall" data-node-label="经验检索 · recall" tabindex="0" role="button" aria-label="查看：经验检索 · recall, 默认查关键词；启用后加向量，可再重排, 产品组件" aria-pressed="false" data-node-kind="backend" data-node-sublabel="默认查关键词；启用后加向量，可再重排" data-node-tag="首行说明检索方式；向量失败退回关键词" data-node-context="产品组件">
-          <title>经验检索 · recall · 默认查关键词；启用后加向量，可再重排 · 产品组件 · 首行说明检索方式；向量失败退回关键词</title>
+        <g id="node-recall" data-node-id="recall" data-node-label="经验检索 · recall" tabindex="0" role="button" aria-label="Focus 经验检索 · recall, 锚点优先；混合检索仍可用, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="锚点优先；混合检索仍可用" data-node-tag="路径定位符仅本地匹配；模型失败退关键词" data-node-context="Architecture component">
+          <title>经验检索 · recall · 锚点优先；混合检索仍可用 · Architecture component · 路径定位符仅本地匹配；模型失败退关键词</title>
           <rect x="664" y="388" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="664" y="388" width="260" height="82" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(670 394) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-detail-anchor x="794" y="414" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">经验检索 · recall</text>
-        <text data-detail="context" x="794" y="437" class="t-muted" font-size="9" text-anchor="middle">默认查关键词；启用后加向量，可再重排</text>
-        <text data-detail="fine" x="794" y="459" class="t-backend" font-size="7" text-anchor="middle">首行说明检索方式；向量失败退回关键词</text>
+          <text data-detail-anchor x="794" y="427" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">经验检索 · recall</text>
+        <text data-detail="context" x="794" y="443" class="t-muted" font-size="9" text-anchor="middle">锚点优先；混合检索仍可用</text>
+        <text data-detail="fine" x="794" y="462" class="t-backend" font-size="7" text-anchor="middle">路径定位符仅本地匹配；模型失败退关键词</text>
         </g>
 
-        <g id="node-models" data-node-id="models" data-node-label="进程外模型 · 默认关闭" tabindex="0" role="button" aria-label="查看：进程外模型 · 默认关闭, 本机：Ollama 算向量，llama-server 重排, 产品组件" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="本机：Ollama 算向量，llama-server 重排" data-node-tag="云端：OpenAI 兼容接口，只用 https" data-node-context="产品组件">
-          <title>进程外模型 · 默认关闭 · 本机：Ollama 算向量，llama-server 重排 · 产品组件 · 云端：OpenAI 兼容接口，只用 https</title>
+        <g id="node-models" data-node-id="models" data-node-label="进程外模型 · 默认关闭" tabindex="0" role="button" aria-label="Focus 进程外模型 · 默认关闭, 本机：Ollama 算向量，llama-server 重排, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="本机：Ollama 算向量，llama-server 重排" data-node-tag="云端：OpenAI 兼容接口，只用 https" data-node-context="Architecture component">
+          <title>进程外模型 · 默认关闭 · 本机：Ollama 算向量，llama-server 重排 · Architecture component · 云端：OpenAI 兼容接口，只用 https</title>
           <rect x="984" y="388" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="984" y="388" width="260" height="82" rx="6" class="c-cloud" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(990 394) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-detail-anchor x="1114" y="414" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">进程外模型 · 默认关闭</text>
-        <text data-detail="context" x="1114" y="437" class="t-muted" font-size="9" text-anchor="middle">本机：Ollama 算向量，llama-server 重排</text>
-        <text data-detail="fine" x="1114" y="459" class="t-cloud" font-size="7" text-anchor="middle">云端：OpenAI 兼容接口，只用 https</text>
+          <text data-detail-anchor x="1114" y="427" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">进程外模型 · 默认关闭</text>
+        <text data-detail="context" x="1114" y="443" class="t-muted" font-size="9" text-anchor="middle">本机：Ollama 算向量，llama-server 重排</text>
+        <text data-detail="fine" x="1114" y="462" class="t-cloud" font-size="7" text-anchor="middle">云端：OpenAI 兼容接口，只用 https</text>
         </g>
 
-        <g id="node-constraints" data-node-id="constraints" data-node-label="① 身份与有效约束" tabindex="0" role="button" aria-label="查看：① 身份与有效约束, 目标、红线仅在经人确认后生效, 产品组件" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="目标、红线仅在经人确认后生效" data-node-tag="还有约束未展示时明确提示" data-node-context="产品组件">
-          <title>① 身份与有效约束 · 目标、红线仅在经人确认后生效 · 产品组件 · 还有约束未展示时明确提示</title>
+        <g id="node-constraints" data-node-id="constraints" data-node-label="① 身份与有效约束" tabindex="0" role="button" aria-label="Focus ① 身份与有效约束, 目标、红线仅在经人确认后生效, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="目标、红线仅在经人确认后生效" data-node-tag="还有约束未展示时明确提示" data-node-context="Architecture component">
+          <title>① 身份与有效约束 · 目标、红线仅在经人确认后生效 · Architecture component · 还有约束未展示时明确提示</title>
           <rect x="1340" y="28" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="1340" y="28" width="260" height="82" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(1346 34) scale(0.6875)">
@@ -5129,13 +5101,13 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="1470" y="54" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">① 身份与有效约束</text>
-        <text data-detail="context" x="1470" y="77" class="t-muted" font-size="9" text-anchor="middle">目标、红线仅在经人确认后生效</text>
-        <text data-detail="fine" x="1470" y="99" class="t-frontend" font-size="7" text-anchor="middle">还有约束未展示时明确提示</text>
+          <text data-detail-anchor x="1470" y="67" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">① 身份与有效约束</text>
+        <text data-detail="context" x="1470" y="83" class="t-muted" font-size="9" text-anchor="middle">目标、红线仅在经人确认后生效</text>
+        <text data-detail="fine" x="1470" y="102" class="t-frontend" font-size="7" text-anchor="middle">还有约束未展示时明确提示</text>
         </g>
 
-        <g id="node-relations" data-node-id="relations" data-node-label="② 结构证据" tabindex="0" role="button" aria-label="查看：② 结构证据, 静态确定、可能分列，保留使用方行号, 产品组件" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="静态确定、可能分列，保留使用方行号" data-node-tag="explain 查依赖；impact 查使用方" data-node-context="产品组件">
-          <title>② 结构证据 · 静态确定、可能分列，保留使用方行号 · 产品组件 · explain 查依赖；impact 查使用方</title>
+        <g id="node-relations" data-node-id="relations" data-node-label="② 结构证据" tabindex="0" role="button" aria-label="Focus ② 结构证据, 静态确定、可能分列，保留使用方行号, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="静态确定、可能分列，保留使用方行号" data-node-tag="explain 查依赖；impact 查使用方" data-node-context="Architecture component">
+          <title>② 结构证据 · 静态确定、可能分列，保留使用方行号 · Architecture component · explain 查依赖；impact 查使用方</title>
           <rect x="1340" y="148" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="1340" y="148" width="260" height="82" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(1346 154) scale(0.6875)">
@@ -5144,13 +5116,13 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="1470" y="174" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">② 结构证据</text>
-        <text data-detail="context" x="1470" y="197" class="t-muted" font-size="9" text-anchor="middle">静态确定、可能分列，保留使用方行号</text>
-        <text data-detail="fine" x="1470" y="219" class="t-frontend" font-size="7" text-anchor="middle">explain 查依赖；impact 查使用方</text>
+          <text data-detail-anchor x="1470" y="187" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">② 结构证据</text>
+        <text data-detail="context" x="1470" y="203" class="t-muted" font-size="9" text-anchor="middle">静态确定、可能分列，保留使用方行号</text>
+        <text data-detail="fine" x="1470" y="222" class="t-frontend" font-size="7" text-anchor="middle">explain 查依赖；impact 查使用方</text>
         </g>
 
-        <g id="node-roles" data-node-id="roles" data-node-label="③ 职责与经验" tabindex="0" role="button" aria-label="查看：③ 职责与经验, 职责标复核状态；经验列出处和编号, 产品组件" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="职责标复核状态；经验列出处和编号" data-node-tag="历史职责不能替人复核或证明依赖" data-node-context="产品组件">
-          <title>③ 职责与经验 · 职责标复核状态；经验列出处和编号 · 产品组件 · 历史职责不能替人复核或证明依赖</title>
+        <g id="node-roles" data-node-id="roles" data-node-label="③ 职责与经验" tabindex="0" role="button" aria-label="Focus ③ 职责与经验, 职责标复核状态；经验列出处和编号, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="职责标复核状态；经验列出处和编号" data-node-tag="历史职责不能替人复核或证明依赖" data-node-context="Architecture component">
+          <title>③ 职责与经验 · 职责标复核状态；经验列出处和编号 · Architecture component · 历史职责不能替人复核或证明依赖</title>
           <rect x="1340" y="268" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="1340" y="268" width="260" height="82" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(1346 274) scale(0.6875)">
@@ -5159,13 +5131,13 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="1470" y="294" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">③ 职责与经验</text>
-        <text data-detail="context" x="1470" y="317" class="t-muted" font-size="9" text-anchor="middle">职责标复核状态；经验列出处和编号</text>
-        <text data-detail="fine" x="1470" y="339" class="t-frontend" font-size="7" text-anchor="middle">历史职责不能替人复核或证明依赖</text>
+          <text data-detail-anchor x="1470" y="307" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">③ 职责与经验</text>
+        <text data-detail="context" x="1470" y="323" class="t-muted" font-size="9" text-anchor="middle">职责标复核状态；经验列出处和编号</text>
+        <text data-detail="fine" x="1470" y="342" class="t-frontend" font-size="7" text-anchor="middle">历史职责不能替人复核或证明依赖</text>
         </g>
 
-        <g id="node-gaps" data-node-id="gaps" data-node-label="④ 缺口与续查" tabindex="0" role="button" aria-label="查看：④ 缺口与续查, 区分未覆盖、未确定、已变化和省略, 产品组件" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="区分未覆盖、未确定、已变化和省略" data-node-tag="列出下一步可查的目标或记录" data-node-context="产品组件">
-          <title>④ 缺口与续查 · 区分未覆盖、未确定、已变化和省略 · 产品组件 · 列出下一步可查的目标或记录</title>
+        <g id="node-gaps" data-node-id="gaps" data-node-label="④ 缺口与续查" tabindex="0" role="button" aria-label="Focus ④ 缺口与续查, 区分未覆盖、未确定、已变化和省略, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="区分未覆盖、未确定、已变化和省略" data-node-tag="列出下一步可查的目标或记录" data-node-context="Architecture component">
+          <title>④ 缺口与续查 · 区分未覆盖、未确定、已变化和省略 · Architecture component · 列出下一步可查的目标或记录</title>
           <rect x="1340" y="388" width="260" height="82" rx="6" class="c-mask"/>
           <rect x="1340" y="388" width="260" height="82" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(1346 394) scale(0.6875)">
@@ -5174,9 +5146,9 @@
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-detail-anchor x="1470" y="414" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">④ 缺口与续查</text>
-        <text data-detail="context" x="1470" y="437" class="t-muted" font-size="9" text-anchor="middle">区分未覆盖、未确定、已变化和省略</text>
-        <text data-detail="fine" x="1470" y="459" class="t-frontend" font-size="7" text-anchor="middle">列出下一步可查的目标或记录</text>
+          <text data-detail-anchor x="1470" y="427" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">④ 缺口与续查</text>
+        <text data-detail="context" x="1470" y="443" class="t-muted" font-size="9" text-anchor="middle">区分未覆盖、未确定、已变化和省略</text>
+        <text data-detail="fine" x="1470" y="462" class="t-frontend" font-size="7" text-anchor="middle">列出下一步可查的目标或记录</text>
         </g>
 
         <!-- Connection labels -->
@@ -5391,9 +5363,9 @@
         <div class="overview-map-hint" aria-hidden="true"><span>Click node</span><span>Drag to pan</span></div>
       </div>
       <div class="diagram-nav no-print" role="toolbar" aria-label="Diagram view controls">
-        <button id="btn-route-probe" type="button" aria-label="Trace a directed route" aria-pressed="false" aria-controls="route-probe" title="Trace route (R)">路径</button>
-        <button id="btn-overview-map" type="button" aria-label="Open semantic radar" aria-expanded="false" aria-controls="overview-map" title="Semantic radar (M)">全图</button>
-        <button id="btn-semantic-lens" type="button" aria-label="Open semantic lens" aria-haspopup="dialog" aria-expanded="false" aria-pressed="false" aria-controls="semantic-lens" title="Semantic lens (L)">筛选</button>
+        <button id="btn-route-probe" type="button" aria-label="Trace a directed route" aria-pressed="false" aria-controls="route-probe" title="Trace route (R)">PATH</button>
+        <button id="btn-overview-map" type="button" aria-label="Open semantic radar" aria-expanded="false" aria-controls="overview-map" title="Semantic radar (M)">MAP</button>
+        <button id="btn-semantic-lens" type="button" aria-label="Open semantic lens" aria-haspopup="dialog" aria-expanded="false" aria-pressed="false" aria-controls="semantic-lens" title="Semantic lens (L)">LENS</button>
         <button id="btn-node-finder" type="button" aria-label="Find a node" aria-haspopup="dialog" aria-expanded="false" aria-controls="node-finder" title="Find a node (/)" data-node-finder-trigger><span class="diagram-nav-icon find" aria-hidden="true"></span></button>
         <button id="btn-diagram-guide" type="button" aria-label="Open diagram guide" aria-haspopup="dialog" aria-expanded="false" aria-controls="diagram-guide" title="Diagram guide (?)"><span class="diagram-nav-icon guide" aria-hidden="true"></span></button>
         <button data-view="out" type="button" aria-label="Zoom out" title="Zoom out (-)"><span class="diagram-nav-icon minus" aria-hidden="true"></span></button>
@@ -5434,8 +5406,8 @@
           <h3>哪些事要先问人？</h3>
         </div>
         <ul>
-          <li>&bull; 助手可直接绑定项目、建索引。意图生效或失效、复核文件职责，要人明确同意后助手才执行。</li>
-          <li>&bull; 搬库、改默认目录、启用模型、分享、导入和删除也要先问。密钥不经过对话。</li>
+          <li>&bull; CLI review-anchor 需当次明确确认与当前 SHA，并记审计；MCP manage 只读。</li>
+          <li>&bull; 意图生效或失效、职责复核、搬库、启用模型、分享和删除需先问人。密钥不经过对话。</li>
           <li>&bull; 模型地址、模型名和密钥来源只写在用户级配置。每个项目单独启用，同意只对确认过的模型地址有效。</li>
         </ul>
       </div>
@@ -5487,7 +5459,7 @@
        ============================================================ */
     Archify.preset = (function () {
       var PRESETS = ['classic', 'signal-flow', 'blueprint', 'editorial'];
-      var LABELS = { classic: '经典', 'signal-flow': '流动', blueprint: '蓝图', editorial: '排版' };
+      var LABELS = { classic: 'Classic', 'signal-flow': 'Flow', blueprint: 'Blueprint', editorial: 'Editorial' };
       var html = document.documentElement;
       var svg = document.querySelector('.diagram-container svg');
       var btn = document.getElementById('btn-preset');
@@ -5627,7 +5599,7 @@
 
       function apply(theme) {
         html.setAttribute('data-theme', theme);
-        label.textContent = theme === 'dark' ? '深色' : '浅色';
+        label.textContent = theme === 'dark' ? 'Dark' : 'Light';
         btn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
       }
 
@@ -11572,7 +11544,7 @@
         btn.setAttribute('aria-pressed', next ? 'true' : 'false');
         btn.setAttribute('aria-label', next ? 'Exit presentation stage' : 'Enter presentation stage');
         btn.title = next ? 'Exit presentation stage (F or Escape)' : 'Presentation stage (F)';
-        label.textContent = next ? '退出' : '演示';
+        label.textContent = next ? 'Exit' : 'Present';
       }
 
       function setActive(next, options) {
@@ -13831,23 +13803,6 @@
         Archify.presentation.exit();
       }
     });
-  </script>
-  <script>
-    (function () {
-      const jump = document.getElementById('column-jump');
-      const panel = document.querySelector('.diagram-container');
-      const nodes = Array.from(jump.options, option => document.getElementById('node-' + option.value));
-      function offset(node) {
-        const bounds = node.getBoundingClientRect();
-        return panel.scrollLeft + bounds.left - panel.getBoundingClientRect().left - (panel.clientWidth - bounds.width) / 2;
-      }
-      jump.addEventListener('change', function () { panel.scrollLeft = offset(nodes[jump.selectedIndex]); });
-      panel.addEventListener('scroll', function () {
-        if (!jump.offsetWidth) return;
-        const nearest = nodes.reduce((a, b) => Math.abs(offset(a) - panel.scrollLeft) < Math.abs(offset(b) - panel.scrollLeft) ? a : b);
-        jump.value = nearest.dataset.nodeId;
-      }, { passive: true });
-    })();
   </script>
 </body>
 </html>

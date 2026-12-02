@@ -18,4 +18,4 @@ pub mod structure;
 pub mod util;
 
 pub use db::Store;
-pub use memory::{MemoryType, NewMemory, Memory};
+pub use memory::{Memory, MemoryType, NewMemory};

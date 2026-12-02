@@ -60,7 +60,7 @@ pub struct RememberArgs {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct RecallArgs {
-    /// 关键词，空格分隔；中英文都可以。为空时返回最近的记忆
+    /// 空格分隔的关键词，或单个项目相对路径/path#symbol 锚点定位符；为空时返回最近的记忆
     #[serde(default)]
     pub query: String,
     /// 只看这些类型
@@ -158,14 +158,19 @@ fn render_hits(hits: &[Hit], full: bool, mut out: String) -> String {
             let _ = writeln!(out, "    ↳ {}", h.anchors.join(", "));
         }
     }
-    if hits.iter().any(|h| matches!(h.drift, Drift::Drift | Drift::Orphaned)) {
+    if hits
+        .iter()
+        .any(|h| matches!(h.drift, Drift::Drift | Drift::Orphaned))
+    {
         out.push_str("\n注：code_drift 表示锚定的文件在保存后改过，orphaned 表示文件已不存在；采信前先核对代码。\n");
     }
     out
 }
 
 fn parse_types(raw: &[String]) -> Result<Vec<MemoryType>, String> {
-    raw.iter().map(|t| t.parse::<MemoryType>().map_err(|e| e.to_string())).collect()
+    raw.iter()
+        .map(|t| t.parse::<MemoryType>().map_err(|e| e.to_string()))
+        .collect()
 }
 
 impl LoomServer {
@@ -194,13 +199,23 @@ impl LoomServer {
         work: impl FnOnce(&Store) -> Result<R> + Send + 'static,
     ) -> Result<String, String> {
         let server = self.clone();
-        tokio::task::spawn_blocking(move || server.with_store(work).map(|report| report.to_string()))
-            .await
-            .map_err(|e| format!("结构任务未完成：{e}"))?
+        tokio::task::spawn_blocking(move || {
+            server.with_store(work).map(|report| report.to_string())
+        })
+        .await
+        .map_err(|e| format!("结构任务未完成：{e}"))?
     }
 
-    async fn query_report(&self, a: StructureQueryArgs, direction: Direction) -> Result<String, String> {
-        self.structure_report(move |s| Ok(s.query_structure(&a.target, direction, a.depth)?.text(1_500))).await
+    async fn query_report(
+        &self,
+        a: StructureQueryArgs,
+        direction: Direction,
+    ) -> Result<String, String> {
+        self.structure_report(move |s| {
+            Ok(s.query_structure(&a.target, direction, a.depth)?
+                .text(1_500))
+        })
+        .await
     }
 }
 
@@ -211,58 +226,122 @@ impl LoomServer {
         self.snapshot_report(false, 2_000).await
     }
 
-    #[tool(description = "显式重选当前有效目标、红线和置顶条目并返回新快照，不刷新源码或复核职责。")]
+    #[tool(
+        description = "显式重选当前有效目标、红线和置顶条目并返回新快照，不刷新源码或复核职责。"
+    )]
     async fn refresh(&self) -> Result<String, String> {
         self.snapshot_report(true, 2_000).await
     }
 
-    #[tool(description = "项目意图：list；get 需要 id；propose 需要 kind、title、body。提议不生效，MCP 不能确认、撤销或取代。")]
-    async fn intent(&self, Parameters(a): Parameters<knowledge::IntentArgs>) -> Result<String, String> {
+    #[tool(
+        description = "项目意图：list；get 需要 id；propose 需要 kind、title、body。提议不生效，MCP 不能确认、撤销或取代。"
+    )]
+    async fn intent(
+        &self,
+        Parameters(a): Parameters<knowledge::IntentArgs>,
+    ) -> Result<String, String> {
         self.knowledge_task(move |s| a.run(s)).await
     }
 
-    #[tool(description = "人工文件职责：get（默认）按 path 查看详情；set 须给出已核对的 expected_sha 和新 role。不能代为复核。")]
+    #[tool(
+        description = "人工文件职责：get（默认）按 path 查看详情；set 须给出已核对的 expected_sha 和新 role。不能代为复核。"
+    )]
     async fn note(&self, Parameters(a): Parameters<knowledge::NoteArgs>) -> Result<String, String> {
         self.knowledge_task(move |s| a.run(s)).await
     }
 
-    #[tool(description = "任务画布：list 列未完成任务；get/close 需要 id；open 需要 goal、next、evidence；update 需要 id、next、evidence。")]
-    async fn canvas(&self, Parameters(a): Parameters<knowledge::CanvasArgs>) -> Result<String, String> {
+    #[tool(
+        description = "任务画布：list 列未完成任务；get/close 需要 id；open 需要 goal、next、evidence；update 需要 id、next、evidence。"
+    )]
+    async fn canvas(
+        &self,
+        Parameters(a): Parameters<knowledge::CanvasArgs>,
+    ) -> Result<String, String> {
         self.knowledge_task(move |s| a.run(s)).await
     }
 
-    #[tool(description = "只读证据包：按问题查直接记录、已明确声明的支持或冲突关系、复核提示与缺口；不推断或写入关系。", annotations(read_only_hint = true))]
-    async fn evidence(&self, Parameters(a): Parameters<knowledge::QueryArgs>) -> Result<String, String> {
-        self.knowledge_task(move |s| s.evidence_pack(&a.query).map(knowledge::report_preview)).await
+    #[tool(
+        description = "只读证据包：按问题查直接记录、已明确声明的支持或冲突关系、复核提示与缺口；不推断或写入关系。",
+        annotations(read_only_hint = true)
+    )]
+    async fn evidence(
+        &self,
+        Parameters(a): Parameters<knowledge::QueryArgs>,
+    ) -> Result<String, String> {
+        self.knowledge_task(move |s| s.evidence_pack(&a.query).map(knowledge::report_preview))
+            .await
     }
 
-    #[tool(description = "对关键词候选按需重排；本机增强默认关闭，未启用或不可用时回退关键词结果。", annotations(read_only_hint = true))]
-    async fn rerank(&self, Parameters(a): Parameters<knowledge::QueryArgs>) -> Result<String, String> {
-        self.knowledge_task(move |s| loom_core::enhance::rerank(s, &a.query).map(knowledge::report_preview)).await
+    #[tool(
+        description = "对关键词候选按需重排；本机增强默认关闭，未启用或不可用时回退关键词结果。",
+        annotations(read_only_hint = true)
+    )]
+    async fn rerank(
+        &self,
+        Parameters(a): Parameters<knowledge::QueryArgs>,
+    ) -> Result<String, String> {
+        self.knowledge_task(move |s| {
+            loom_core::enhance::rerank(s, &a.query).map(knowledge::report_preview)
+        })
+        .await
     }
 
-    #[tool(description = "只在本项目人工授权集内跨措辞查找；没有模型时在同一集合内用关键词查找。不能授权或撤权。", annotations(read_only_hint = true))]
-    async fn semantic(&self, Parameters(a): Parameters<knowledge::QueryArgs>) -> Result<String, String> {
-        self.knowledge_task(move |s| loom_core::enhance::semantic::find(s, &a.query).map(knowledge::report_preview)).await
+    #[tool(
+        description = "只在本项目人工授权集内跨措辞查找；没有模型时在同一集合内用关键词查找。不能授权或撤权。",
+        annotations(read_only_hint = true)
+    )]
+    async fn semantic(
+        &self,
+        Parameters(a): Parameters<knowledge::QueryArgs>,
+    ) -> Result<String, String> {
+        self.knowledge_task(move |s| {
+            loom_core::enhance::semantic::find(s, &a.query).map(knowledge::report_preview)
+        })
+        .await
     }
 
-    #[tool(description = "仅提炼本次显式提交的 text；本机模型默认关闭，建议待人工审阅，不写入记忆或确认意图。", annotations(read_only_hint = true))]
-    async fn extract(&self, Parameters(a): Parameters<knowledge::TextArgs>) -> Result<String, String> {
-        self.knowledge_task(move |s| loom_core::enhance::extract(s, &a.text).map(knowledge::report_preview)).await
+    #[tool(
+        description = "仅提炼本次显式提交的 text；本机模型默认关闭，建议待人工审阅，不写入记忆或确认意图。",
+        annotations(read_only_hint = true)
+    )]
+    async fn extract(
+        &self,
+        Parameters(a): Parameters<knowledge::TextArgs>,
+    ) -> Result<String, String> {
+        self.knowledge_task(move |s| {
+            loom_core::enhance::extract(s, &a.text).map(knowledge::report_preview)
+        })
+        .await
     }
 
-    #[tool(description = "更新当前项目的代码结构索引。源码变动后再次调用以刷新引用关系。")]
+    #[tool(
+        description = "更新当前项目的代码结构索引。源码变动后再次调用以刷新引用关系和技术画像。"
+    )]
     async fn index(&self) -> Result<String, String> {
         self.structure_report(Store::index_structure).await
     }
 
+    #[tool(
+        description = "查看最新结构快照中声明的语言生态、框架和依赖清单；仅读已索引清单，不扫描或刷新。"
+    )]
+    async fn stack(&self) -> Result<String, String> {
+        let text = self.structure_report(Store::project_stack).await?;
+        Ok(knowledge::report_preview(text))
+    }
+
     #[tool(description = "从已有索引查询目标文件引用了哪些文件，不更新索引。")]
-    async fn explain(&self, Parameters(a): Parameters<StructureQueryArgs>) -> Result<String, String> {
+    async fn explain(
+        &self,
+        Parameters(a): Parameters<StructureQueryArgs>,
+    ) -> Result<String, String> {
         self.query_report(a, Direction::Outgoing).await
     }
 
     #[tool(description = "从已有索引查询哪些文件引用了目标文件，不更新索引。")]
-    async fn impact(&self, Parameters(a): Parameters<StructureQueryArgs>) -> Result<String, String> {
+    async fn impact(
+        &self,
+        Parameters(a): Parameters<StructureQueryArgs>,
+    ) -> Result<String, String> {
         self.query_report(a, Direction::Incoming).await
     }
 
@@ -284,22 +363,29 @@ impl LoomServer {
         .await
     }
 
-    #[tool(description = "保存一条记忆。只存读代码推断不出来、又能防止出错的信息（决策原因、坑、修复根因、约束）。\
-内容完全重复会合并；有相似条目时会返回候选，确认要新建再加 force=true。凭据会自动脱敏。")]
+    #[tool(
+        description = "保存一条记忆。只存读代码推断不出来、又能防止出错的信息（决策原因、坑、修复根因、约束）。\
+内容完全重复会合并；有相似条目时会返回候选，确认要新建再加 force=true。凭据会自动脱敏。"
+    )]
     async fn remember(&self, Parameters(a): Parameters<RememberArgs>) -> Result<String, String> {
-        let ty: MemoryType = a.mem_type.parse().map_err(|e: anyhow::Error| e.to_string())?;
-        let out = self.knowledge_task(move |s| {
-            s.remember(NewMemory {
-                mem_type: Some(ty),
-                title: a.title,
-                body: a.body,
-                tags: a.tags,
-                importance: a.importance,
-                anchors: a.anchors,
-                force: a.force,
-                ..Default::default()
+        let ty: MemoryType = a
+            .mem_type
+            .parse()
+            .map_err(|e: anyhow::Error| e.to_string())?;
+        let out = self
+            .knowledge_task(move |s| {
+                s.remember(NewMemory {
+                    mem_type: Some(ty),
+                    title: a.title,
+                    body: a.body,
+                    tags: a.tags,
+                    importance: a.importance,
+                    anchors: a.anchors,
+                    force: a.force,
+                    ..Default::default()
+                })
             })
-        }).await?;
+            .await?;
         Ok(match out {
             RememberOutcome::Created { id, notes, .. } => {
                 let mut s = format!("已保存 id={id}");
@@ -321,8 +407,10 @@ impl LoomServer {
         })
     }
 
-    #[tool(description = "检索记忆（关键词，中英文都可）。结果按相关度、重要度、新鲜度和代码漂移综合排序；\
-⚠stale/expired 表示时间久了，⚠code_drift 表示锚定的代码改过，需要复核。")]
+    #[tool(
+        description = "检索记忆（关键词，中英文都可；query 也可为单个相对锚点路径或 path#symbol）。精确锚点命中优先，再按相关度、重要度、新鲜度和代码漂移排序；\
+⚠stale/expired 表示时间久了，⚠code_drift 表示锚定的代码改过，需要复核。"
+    )]
     async fn recall(&self, Parameters(a): Parameters<RecallArgs>) -> Result<String, String> {
         let types = parse_types(&a.types)?;
         let q = RecallQuery {
@@ -342,7 +430,9 @@ impl LoomServer {
         .await
     }
 
-    #[tool(description = "恢复现场：先核对项目身份，再看未完成任务、下一步和证据，最后看近期记忆标题与需复核项；整份最多 1500 个 UTF-8 字节。")]
+    #[tool(
+        description = "恢复现场：先核对项目身份，再看未完成任务、下一步和证据，最后看近期记忆标题与需复核项；整份最多 1500 个 UTF-8 字节。"
+    )]
     async fn resume(&self, Parameters(a): Parameters<ResumeArgs>) -> Result<String, String> {
         let hours = a.hours.unwrap_or(24).clamp(1, 24 * 30);
         let newly_bound = self.newly_bound;
@@ -350,35 +440,45 @@ impl LoomServer {
             .await
     }
 
-    #[tool(description = "管理记忆：get（看全文和锚点）/ archive / activate / supersede（ids=[旧], by=新）/ delete（需 confirm=true，优先用 archive）/ stats。")]
+    #[tool(
+        description = "管理记忆：get（看全文和锚点现况）/ archive / activate / supersede（ids=[旧], by=新）/ delete（需 confirm=true）/ stats。经验锚点需要复核时，先向用户取得当次明确同意，再使用 loom CLI 的 manage review-anchor --yes。"
+    )]
     async fn manage(&self, Parameters(a): Parameters<ManageArgs>) -> Result<String, String> {
         self.knowledge_task(move |s| match a.action.as_str() {
-            "get" => {
+            "get" if !a.ids.is_empty() && a.by.is_none() && !a.confirm => {
                 let mut out = String::new();
                 for id in &a.ids {
-                    let Some(detail) = s.memory_detail(id)? else {
-                        let _ = writeln!(out, "id={id} 不存在");
-                        continue;
-                    };
-                    out.push_str(&detail);
-                    out.push('\n');
+                    if !out.is_empty() {
+                        out.push('\n');
+                    }
+                    out.push_str(
+                        &s.memory_detail(id)?
+                            .unwrap_or_else(|| format!("id={id} 不存在")),
+                    );
                 }
                 Ok(out)
             }
-            "archive" => Ok(format!("已归档 {} 条", s.set_status(&a.ids, "archived")?)),
-            "activate" => Ok(format!("已恢复 {} 条", s.set_status(&a.ids, "active")?)),
-            "supersede" => {
-                let by = a.by.as_deref().ok_or_else(|| anyhow::anyhow!("supersede 需要 by=新记忆 id"))?;
+            "archive" if !a.ids.is_empty() && a.by.is_none() && !a.confirm => {
+                Ok(format!("已归档 {} 条", s.set_status(&a.ids, "archived")?))
+            }
+            "activate" if !a.ids.is_empty() && a.by.is_none() && !a.confirm => {
+                Ok(format!("已恢复 {} 条", s.set_status(&a.ids, "active")?))
+            }
+            "supersede" if !a.confirm => {
+                let by =
+                    a.by.as_deref()
+                        .ok_or_else(|| anyhow::anyhow!("supersede 需要 by=新记忆 id"))?;
+                anyhow::ensure!(!a.ids.is_empty(), "supersede 需要旧记忆编号");
                 for old in &a.ids {
                     s.supersede(old, by)?;
                 }
                 Ok(format!("{} 条旧记忆已被 {by} 取代", a.ids.len()))
             }
-            "delete" => {
-                anyhow::ensure!(a.confirm, "删除不可恢复，确认后加 confirm=true；只是不再适用的话用 archive");
+            "delete" if a.by.is_none() && a.confirm => {
+                anyhow::ensure!(!a.ids.is_empty(), "delete 需要记忆编号");
                 Ok(format!("已删除 {} 条", s.delete(&a.ids)?))
             }
-            "stats" => {
+            "stats" if a.ids.is_empty() && a.by.is_none() && !a.confirm => {
                 let mut out = String::new();
                 for (status, ty, n) in s.stats()? {
                     let _ = writeln!(out, "{status:<10} {ty:<14} {n}");
@@ -388,7 +488,11 @@ impl LoomServer {
                 }
                 Ok(out)
             }
+            "get" | "archive" | "activate" | "supersede" | "delete" | "stats" => {
+                anyhow::bail!("manage action 参数组合无效")
+            }
             other => anyhow::bail!("未知 action: {other}"),
-        }).await
+        })
+        .await
     }
 }

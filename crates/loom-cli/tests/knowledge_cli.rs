@@ -158,6 +158,87 @@ fn fresh_cli_remembers_and_recalls_without_bypassing_admission_or_redaction() {
 }
 
 #[test]
+fn anchor_review_requires_confirmation_and_current_indexed_fingerprint() {
+    let dir = project();
+    let root = dir.path();
+    let source = "pub fn boot() {}\n";
+    fs::write(root.join("boot.rs"), source).unwrap();
+    let memory = id(
+        root,
+        &[
+            "remember",
+            "gotcha",
+            "保留启动入口",
+            "插件通过静态入口发现 boot；删除它会导致启动阶段失败。",
+            "--anchor",
+            "boot.rs#boot",
+        ],
+    );
+    fs::write(root.join("boot.rs"), "pub fn boot_v2() {}\n").unwrap();
+    let detail = ok(root, &["manage", "get", &memory]);
+    assert!(
+        detail.contains("changed")
+            && detail.contains("历史指纹：")
+            && detail.contains("上次复核：无")
+    );
+    let current_sha = loom_core::util::sha256_hex(b"pub fn boot_v2() {}\n");
+
+    refused(
+        root,
+        &[
+            "manage",
+            "review-anchor",
+            &memory,
+            "boot.rs#boot",
+            "--expected-sha",
+            &current_sha,
+        ],
+        "--yes",
+    );
+    refused(
+        root,
+        &[
+            "manage",
+            "review-anchor",
+            &memory,
+            "boot.rs#boot",
+            "--expected-sha",
+            &"0".repeat(64),
+            "--yes",
+        ],
+        "不一致",
+    );
+    let original_body = ok(root, &["manage", "get", &memory]);
+    let receipt = ok(
+        root,
+        &[
+            "manage",
+            "review-anchor",
+            &memory,
+            "boot.rs#boot",
+            "--expected-sha",
+            &current_sha,
+            "--yes",
+        ],
+    );
+    assert!(receipt.contains("已复核") && receipt.contains("reviewed_at="));
+    let reviewed = ok(root, &["manage", "get", &memory]);
+    assert!(
+        reviewed.contains("当前指纹：")
+            && reviewed.contains("上次复核：")
+            && reviewed.contains("确认记录：是")
+            && reviewed.contains("复核变化：")
+    );
+    assert!(reviewed.contains("保留启动入口") && reviewed.contains("插件通过静态入口"));
+    assert!(original_body.contains("changed"));
+    assert!(ok(root, &["recall", "保留启动入口"]).contains("Clean"));
+
+    fs::remove_file(root.join("boot.rs")).unwrap();
+    let orphaned = ok(root, &["manage", "get", &memory]);
+    assert!(orphaned.contains("锚点状态：missing") && orphaned.contains("漂移 Orphaned"));
+}
+
+#[test]
 fn intent_transitions_need_yes_and_only_effective_conclusions_reach_overview() {
     let dir = project();
     let r = dir.path();

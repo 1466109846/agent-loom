@@ -1,6 +1,10 @@
 # Windows 离线快速入门
 
-目标：从拿到本地 ZIP 开始，五分钟内确认项目身份、写下并找回第一条记忆。只需 Windows 自带的 PowerShell 5.1（或 PowerShell 7）和与你机器架构匹配的 Loom 包。不用管理员权限，不安装 Rust/Cargo，不改 PATH，不需要模型、数据库服务、网络或旧记忆服务。
+目标：从 GitHub Releases 下载 ZIP 开始，五分钟内确认项目身份、写下并找回第一条记忆。ZIP 内有一个 `loom.exe`（同时提供 CLI 与 MCP stdio 服务）、`LICENSE`、本说明和 `MCP-SETUP.md`。不需另装 MCP 程序、Rust/Cargo 或修改 PATH；安装后核心使用离线运行。
+
+## 获取候选版本
+
+打开 [Loom Releases](https://github.com/1466109846/agent-loom/releases)，下载 **v0.1.0-rc.1** 下的 Windows ZIP 与同名 `.zip.sha256`。这是等待用户本机验证的 prerelease；确认前不要用它处理唯一或重要数据。
 
 ## 1. 核对包，再解压
 
@@ -20,7 +24,7 @@ $exe = Join-Path $app 'loom.exe'
 & $exe --help
 ```
 
-解压目录应只有 `loom.exe`、`LICENSE` 和本说明。哈希能查出传输错误；**同渠道的旁文件不是代码签名**。有独立可信渠道提供的 SHA-256 时，应在启动前与 `$actual` 比较。
+解压目录应只有 `loom.exe`、`LICENSE`、`WINDOWS-QUICKSTART.md` 和 `MCP-SETUP.md`。哈希能查出传输错误；**同渠道的旁文件不是代码签名**。有独立可信渠道提供的 SHA-256 时，应在启动前与 `$actual` 比较。
 
 若 `--help` 都不能启动，例如系统提示缺少 `VCRUNTIME140.dll`，请停止并向提供方索取自包含的对应架构版本。不要从第三方网站下载单个 DLL，也不要关闭系统防护。
 
@@ -45,15 +49,9 @@ if ($LASTEXITCODE -ne 0) { throw '写入失败；若提示没有 remember，请�
 
 ## 3. 连接支持 MCP 的客户端（stdio）
 
-在客户端的设置中新增 stdio 服务：可执行文件选 `$exe` 的实际绝对路径，参数只有 `serve`。不要填 URL、不要只写 `loom`，也不要把整条命令当成一个路径。客户端在项目目录里启动它，它从那里往上找最近的绑定；客户端的启动目录不是项目目录时，把参数写成 `--root`、`$root` 的实际绝对路径、`serve`，并且只放在这个项目自己的配置里。
+客户端直接启动同一个 `$exe`，参数只有 `serve`；`loom.exe` 同时提供 CLI 和 MCP stdio 服务，不需要另装服务器。不要填写 URL、端口或 API key。客户端从项目目录启动时，Loom 向上查找最近绑定；若客户端从别处启动，只在项目级配置中添加 `--root`、项目绝对路径、`serve`。
 
-支持 `mcpServers` 格式的客户端，可以运行下面一行生成带实际路径、正确转义的 JSON；它**只显示，不写配置**。只把 `loom` 条目并入已有设置，不要替换整份文件。
-
-```powershell
-@{ mcpServers = @{ loom = @{ command = $exe; args = @('serve') } } } | ConvertTo-Json -Depth 5
-```
-
-由客户端启动进程；手动运行 `serve` 后没有提示符是因为它在等标准输入。连接后，已绑定的项目里工具列表中应有 `remember`、`recall`、`context` 等 17 个工具。项目还没绑定时只有 `resume` 一个，它会说明怎么接入。工具列表里没有 Loom 时，先看客户端的 MCP 设置：有的客户端对项目级配置里的服务要经人确认信任才启动。连接失败时，先用同一个 `$exe --root` 路径组合运行 `stats` 核对身份，再查客户端日志。
+ZCode、Claude Code、Codex 的可复制配置，以及首次验证、撤销方法见 ZIP 内 [`MCP-SETUP.md`](MCP-SETUP.md)。连接后调用 `resume` 核对项目 ID 与根目录；已绑定项目列出 18 个工具，未绑定项目只列出 `resume` 且不会自动建库。项目级配置若要求信任，核对程序路径后再确认。改配置后重连或开启新会话。
 
 **让助手替你做后面的事。** 运行 `& $exe guide agents`，把输出的那段提示词放进客户端的全局指令文件（或项目根的 `AGENTS.md`）。之后在别的项目里，助手会照 `& $exe guide` 的步骤自己绑定项目、建索引；搬库和启用模型它会先问你。库想放到别的盘：`& $exe config set storage.data_dir D:\LoomData` 设默认目录，或 `& $exe db move D:\LoomData` 搬已有的库。
 

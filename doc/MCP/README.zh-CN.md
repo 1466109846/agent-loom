@@ -6,7 +6,7 @@ Loom 为编码助手提供项目本地记忆、显式更新的源码依赖快照
 
 本手册说明项目选择、日常工作、工具与安全边界。各宿主的登记方法见[客户端接入](clients.zh-CN.md)；安装与完整 CLI 参考见[项目 README](../../README.zh-CN.md)。
 
-[启动与验证](#start) · [项目隔离](#projects) · [助手工作流](#workflow) · [17 个工具](#tools) · [调用示例](#examples) · [输出预算](#budgets) · [确认边界](#confirmation) · [存储与隐私](#privacy) · [排查问题](#troubleshooting)
+[启动与验证](#start) · [项目隔离](#projects) · [助手工作流](#workflow) · [18 个工具](#tools) · [调用示例](#examples) · [输出预算](#budgets) · [确认边界](#confirmation) · [存储与隐私](#privacy) · [排查问题](#troubleshooting)
 
 <a id="start"></a>
 ## 1. 启动与验证
@@ -51,7 +51,7 @@ Set-Location 'D:/work/acme-api'
 1. 在宿主中连接或重连 Loom，然后调用 MCP 工具 `resume`，参数为 `{}`。
 2. **未绑定**：仅公开 `resume`。诊断会引导运行 `loom guide`，并给出当前服务程序的完整路径；不会自动初始化。在目标项目内完成显式 CLI `init`、`index` 后，再调用 `resume`。
 3. **已绑定**：读写项目知识前，核对返回的**项目标识与规范化根目录**。根目录必须与工作区一致。如果预览因安全或长度限制省略了根目录，应在本机用 `loom --root <项目根的绝对路径> stats` 核对，不要猜测。
-4. 绑定成功后应能发现[工具目录](#tools)中的全部 **17 个工具**。同一进程可发现新绑定，并发送 `notifications/tools/list_changed`。宿主未刷新工具列表时，重连 Loom 或新开会话。
+4. 绑定成功后应能发现[工具目录](#tools)中的全部 **18 个工具**。同一进程可发现新绑定，并发送 `notifications/tools/list_changed`。宿主未刷新工具列表时，重连 Loom 或新开会话。
 
 `resume` 是 MCP 工具，**不是 CLI 子命令**。终端中用 `loom stats` 核对身份，用 `loom canvas list` 查看未完成任务；不要为缺失的工具编造 CLI 命令。
 
@@ -96,7 +96,7 @@ Set-Location 'D:/work/acme-api'
 `code_drift`、`orphaned`、`unverified` 与时间过久等提示，意味着需要核对当前源码，不代表记忆必然错误或仍然有效。“本次快照受管范围内没有查到”不等于“整个项目不存在”。
 
 <a id="tools"></a>
-## 4. 公开 MCP 工具目录：17 个工具
+## 4. 公开 MCP 工具目录：18 个工具
 
 下表使用服务公开的原始工具名；宿主可能加命名空间前缀。参数是 JSON 对象，不是 CLI 字符串。不要在工具参数中加入 `--root` 或 `--db`，项目选择属于服务启动参数。
 
@@ -113,14 +113,17 @@ Set-Location 'D:/work/acme-api'
 | `index` | `{}` | 写。显式建立或更新结构快照，报告解析、未变和未覆盖文件。 |
 | `explain` | **`target`**；可选 `depth`（1–3，默认 1） | 读。从已有快照查目标文件引用哪些文件。 |
 | `impact` | **`target`**；可选 `depth`（1–3，默认 1） | 读。从已有快照查哪些文件引用目标文件。 |
+| `stack` | `{}` | 读。从最新结构快照查看索引语言、受支持依赖清单、声明依赖和名称识别的框架；不扫描或刷新。输出说明来源与指纹现场核对状态；声明不等于运行时依赖。 |
 
 ### 经验记忆
 
 | 工具 | 参数 | 读写与用途 |
 |---|---|---|
 | `remember` | **`type`**、**`title`**、**`body`**；可选 `anchors`（字符串数组）、`tags`（字符串数组）、`importance`（1–5，默认 2）、`force`（默认 false） | 写。标题为单行，最多 120 字符；正文 8–2000 字符。锚点用 `src/a.rs` 或 `src/a.rs#Foo::bar`。完全重复复用原记录；相似候选应先核对，再决定是否 `force=true`。 |
-| `recall` | 可选 `query`（默认空）、`types`（字符串数组）、`top_k`（默认 8，最多 50）、`full`（默认 false）、`include_archived`（默认 false） | 读；启用混合检索时可能写向量缓存。空查询列近期记忆，不调用模型；非空查询使用空格分隔的关键词。项目启用后可走关键词＋向量及可选重排。`full=true` 请求完整正文，而不是默认预览。 |
-| `manage` | **`action`**；`get`、`archive`、`activate` 提供 `ids`（字符串数组）；`supersede` 提供旧 `ids` 和新 `by`；`delete` 提供 `ids` 与 `confirm=true`；`stats` 无需编号。 | `get`、`stats` 为读，其余为状态写入或删除。可取完整记录和锚点；优先归档，不可恢复删除需谨慎。使用 Loom 实际返回的编号。 |
+| `recall` | 可选 `query`（默认空）、`types`（字符串数组）、`top_k`（默认 8，最多 50）、`full`（默认 false）、`include_archived`（默认 false） | 读；启用混合检索时可能写向量缓存。空查询列近期记忆，不调用模型；非空查询可用空格分隔的关键词，或单个相对路径/`path#symbol`锚点定位符；锚点精确命中优先。项目启用后可走关键词＋向量及可选重排。`full=true` 请求完整正文，而不是默认预览。 |
+| `manage` | **`action`**；`get`、`archive`、`activate` 提供 `ids`（字符串数组）；`supersede` 提供旧 `ids` 和新 `by`；`delete` 提供 `ids` 与 `confirm=true`；`stats` 无需编号。 | `get`、`stats` 为读，可取完整记忆和锚点现况；其他是状态写入或删除。MCP 不提供锚点复核写 action，因为 confirm 布尔值不能证明用户同意；需要时按下文用 CLI 显式复核。优先归档。 |
+
+经验锚点复核只通过 CLI `loom manage review-anchor <编号> <path[#symbol]> --expected-sha <SHA256> --yes` 执行：先用 `manage get` 查看历史/当前指纹和状态；向用户说明经验与文件并询问是否仍成立。只有得到当次明确同意后，才运行带 `--yes` 的命令。核心再次核对项目身份、当前文件安全范围和 SHA；不要求结构快照作为事实依据，也不更新记忆正文/更新时间/状态。审计表记录前后指纹和时间。MCP `manage` 不提供复核写 action；仅有 `confirm=true` 不能证明用户同意。
 
 `type`、`types` 可用值：`DECISION`、`BUGFIX`、`GOTCHA`、`ERROR_PATTERN`、`CONFIG`、`FEATURE`、`MILESTONE`、`PROGRESS`、`CODE_PATTERN`、`SYNTHESIS`。
 
@@ -224,7 +227,7 @@ Set-Location 'D:/work/acme-api'
 | 配置、启用模型 | `loom guide models`；`loom semantic enable` 预演，`loom semantic enable --yes` 授权并建向量。`semantic disable --yes`、`semantic index`、`semantic allow <编号> --yes`、`semantic deny <编号> --yes` 均为 CLI 专属。 |
 | 导入或分享 | `loom import <wiki目录>` 预演，`--apply` 写入。`loom share preview`、`share export`、`share import` 提供内容复核流程；应用前查看对应 `--help`。 |
 
-`manage delete` **确实通过 MCP 提供**，但不可恢复，必须先取得用户明确同意，再传 `confirm=true`。这个布尔参数只是保护开关，不是用户已经同意的证据。仅需停用旧经验时使用归档。模型测试、下载与宿主登记也不属于这 17 个工具，不要把它们当成自动连接检查。
+`manage delete` **确实通过 MCP 提供**，但不可恢复，必须先取得用户明确同意，再传 `confirm=true`。这个布尔参数只是保护开关，不是用户已经同意的证据。仅需停用旧经验时使用归档。模型测试、下载与宿主登记也不属于这 18 个工具，不要把它们当成自动连接检查。
 
 <a id="privacy"></a>
 ## 8. 存储、模型授权与实际隐私
@@ -269,7 +272,7 @@ CLI 失败时退出码非零，诊断写到标准错误；MCP 工具失败不等
 | 只有 `resume`，提示未绑定 | 核对真实项目根，在该根显式 CLI `init`、`index` 后再调 `resume`。工具列表变更通知未生效时重连。 |
 | 根目录不对，或看到别的项目的记忆 | 停止调用，检查固定的 `--root` 与宿主启动进程时的 cwd。改正选择、重连并验证 `resume` 后再继续。 |
 | 库丢失、身份不符、旧库尚未绑定 | 保留 `.loom/` 与数据库，按具体诊断修复或认领。不要删标记或新建替代库。手工搬过库时，核对目标后才按诊断显式 `init --db <新位置>` 重新关联。 |
-| 工具少于 17 个，或缺少 `context`、`guide` | 对宿主实际使用的**同一个绝对路径程序**运行 `--help`。旧构建和 PATH 中另一个程序可能有相同版本号；选择或更换正确构建，再重启对应服务进程。 |
+| 工具少于 18 个，或缺少 `context`、`guide` | 对宿主实际使用的**同一个绝对路径程序**运行 `--help`。旧构建和 PATH 中另一个程序可能有相同版本号；选择或更换正确构建，再重启对应服务进程。 |
 | 快照版本不符、文件已变、提示先索引 | 调 MCP `index` 或 CLI `loom index` 后重查；`refresh` 只刷新概览。 |
 | 目标不在受管范围，或无结构命中 | 查根相对路径和忽略规则；新增文件先索引。保留未覆盖、未确定提示，缩小查询或看 CLI `--json`，不要直接宣称不存在。 |
 | `context` 预算不足，或 question 查不到 | 按提示提高到最低预算，上限 6144。关键词用空格分隔，不带空格的整句算一个词。 |

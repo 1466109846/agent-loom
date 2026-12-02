@@ -46,8 +46,8 @@ function Expand-CheckedPackage([string]$Folder) {
         $stream.Position = 0
         $zip = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Read, $true)
         try {
-            $names = @('loom.exe', 'LICENSE', 'WINDOWS-QUICKSTART.md')
-            if ($zip.Entries.Count -ne $names.Count) { throw '包必须正好包含三个白名单文件。' }
+            $names = @('loom.exe', 'LICENSE', 'WINDOWS-QUICKSTART.md', 'MCP-SETUP.md')
+            if ($zip.Entries.Count -ne $names.Count) { throw '包必须正好包含四个白名单文件。' }
             $total = 0L
             $buffer = [byte[]]::new(65536)
             foreach ($name in $names) {
@@ -70,7 +70,7 @@ function Expand-CheckedPackage([string]$Folder) {
             }
         } finally { $zip.Dispose() }
     } finally { $stream.Dispose() }
-    Write-Host "包已核对：SHA-256 $actual；仅三个白名单文件。"
+    Write-Host "包已核对：SHA-256 $actual；仅四个白名单文件。"
 }
 
 function Start-Loom([string[]]$Argv) {
@@ -172,12 +172,19 @@ function Test-Mcp {
         Send-Frame $p @{ jsonrpc='2.0'; id='list'; method='tools/list'; params=@{} } $deadline
         $list = Read-Result $p 'list' $deadline
         $names = @($list.tools | ForEach-Object { $_.name })
-        if ($names -cnotcontains 'remember' -or $names -cnotcontains 'recall') { throw 'MCP 工具列表缺少 remember 或 recall。' }
+        if ($names -cnotcontains 'remember' -or $names -cnotcontains 'recall' -or $names -cnotcontains 'stack') {
+            throw 'MCP 工具列表缺少 remember、recall 或 stack。'
+        }
+        Send-Frame $p @{ jsonrpc='2.0'; id='stack'; method='tools/call'; params=@{ name='stack'; arguments=@{} } } $deadline
+        $stack = Read-Result $p 'stack' $deadline
+        if (-not $stack.content -or -not ($stack.content | Where-Object { $_.text -match 'Axum web framework' })) {
+            throw 'MCP stack 工具没有返回已索引的 Axum 技术画像。'
+        }
         $tail = $p.StandardOutput.ReadToEndAsync()
         $p.StandardInput.Close()  # 客户端 EOF 后，服务也必须按时退出。
         Wait-LoomExit $p $stderr $deadline
         Wait-IO $tail $deadline
-        Write-Host "MCP stdio 通过：loom / $version，tools/list 返回 $($names.Count) 个工具，含 remember、recall。"
+        Write-Host "MCP stdio 通过：loom / $version，tools/list 返回 $($names.Count) 个工具，并成功调用 stack。"
     } finally { Close-Loom $p }
 }
 
@@ -224,6 +231,18 @@ try {
     Assert-Identity $stats $marker
     if ($stats -notmatch '(?m)^合计 0\r?$') { throw '首次 stats 不是空库。' }
     Write-Host "init / stats 通过：标识=$marker，根=$project，合计 0。"
+
+    [IO.File]::WriteAllText(
+        (Join-Path $project 'Cargo.toml'),
+        "[package]`nname = `"loom-first-run`"`nversion = `"0.1.0`"`nedition = `"2024`"`n`n[dependencies]`naxum = `"0.8`"`n",
+        $utf8
+    )
+    $null = Invoke-Loom @('--root', $project, 'index')
+    $stack = Invoke-Loom @('--root', $project, 'stack', '--json') | ConvertFrom-Json
+    if ($stack.status -cne 'indexed' -or $stack.frameworks -cnotcontains 'Axum web framework') {
+        throw 'CLI stack 未返回已索引的 Axum 项目技术画像。'
+    }
+    Write-Host 'CLI index / stack 通过：识别已索引的 Axum 依赖。'
 
     $word = 'loomcheck' + [Guid]::NewGuid().ToString('N').Substring(0, 12)
     $title = "离线接入 $word"

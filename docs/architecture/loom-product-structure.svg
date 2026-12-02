@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1624" height="834" viewBox="0 0 1624 834" role="img" aria-labelledby="title summary" lang="zh-CN" xml:lang="zh-CN">
   <title id="title">Loom 产品结构图</title>
-  <desc id="summary">命令行与会话共用项目库。上方显式建索引，中间按快照交付 context 四区；下方的虚线是可选的导入和模型调用。</desc>
+  <desc id="summary">命令行与 MCP 会话共用项目库。显式建立结构与技术画像快照，按需只读提供 context / stack；下方虚线是可选导入与模型调用。</desc>
   <style>text { font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; fill: #183931; }
 .heading { font-size: 32px; font-weight: 700; } .label, .section { font-size: 17px; font-weight: 700; }
 .intro { font-size: 15px; } .sub { font-size: 12px; } .body { font-size: 14px; } .tag, .caption { font-size: 12px; fill: #405a50; }
@@ -62,11 +62,11 @@
       <text x="12" y="68" class="tag">独立操作，查询不重建索引</text>
     </g>
     <g id="node-snapshot" data-node="snapshot" class="node read" transform="translate(664 28)">
-      <title>结构快照与覆盖 · 受管、已解析、未覆盖；排除另计 · generation · 规则与语言配置指纹</title>
+      <title>结构快照 + 技术画像 · 结构、覆盖与受管清单画像 · REV 9 · 来自受管的支持清单</title>
       <rect width="260" height="82" rx="8"/>
-      <text x="12" y="25" class="label">结构快照与覆盖</text>
-      <text x="12" y="48" class="sub">受管、已解析、未覆盖；排除另计</text>
-      <text x="12" y="68" class="tag">generation · 规则与语言配置指纹</text>
+      <text x="12" y="25" class="label">结构快照 + 技术画像</text>
+      <text x="12" y="48" class="sub">结构、覆盖与受管清单画像</text>
+      <text x="12" y="68" class="tag">REV 9 · 来自受管的支持清单</text>
     </g>
     <g id="node-verify" data-node="verify" class="node read" transform="translate(984 28)">
       <title>现场核对 · 最多 32 个文件 · 核对目标、关系端点、声明链及相关配置 · 只核对结果所涉范围，不是全库扫描</title>
@@ -83,11 +83,11 @@
       <text x="12" y="68" class="tag">绑定后原进程即用；每次调用开库、关库</text>
     </g>
     <g id="node-context" data-node="context" class="node entry" transform="translate(344 208)">
-      <title>显式只读查询 · context · 目标文件 + explain 或 impact · question 可给空格分隔的词；不调用模型</title>
+      <title>只读入口 · context / stack · CLI 与 MCP 共用项目查询 · stack 只读已发布画像；不刷新索引</title>
       <rect width="260" height="82" rx="8"/>
-      <text x="12" y="25" class="label">显式只读查询 · context</text>
-      <text x="12" y="48" class="sub">目标文件 + explain 或 impact</text>
-      <text x="12" y="68" class="tag">question 可给空格分隔的词；不调用模型</text>
+      <text x="12" y="25" class="label">只读入口 · context / stack</text>
+      <text x="12" y="48" class="sub">CLI 与 MCP 共用项目查询</text>
+      <text x="12" y="68" class="tag">stack 只读已发布画像；不刷新索引</text>
     </g>
     <g id="node-project" data-node="project" class="node read" transform="translate(664 208)">
       <title>读取绑定项目的同一视图 · 库默认在项目的 .loom，也可放在任意盘 · 本地 SQLite / FTS · 核对根目录和项目标识</title>
@@ -111,18 +111,18 @@
       <text x="12" y="68" class="tag">可选迁移，不连接旧服务</text>
     </g>
     <g id="node-knowledge" data-node="knowledge" class="node read" transform="translate(344 388)">
-      <title>人工职责与相关经验 · 职责看复核指纹；经验先查本文件锚点 · 再按 question 或符合条件的文件名补查</title>
+      <title>职责与锚点经验 · 职责需复核；路径锚点优先召回 · 定位符仅本地；不随混合检索外发</title>
       <rect width="260" height="82" rx="8"/>
-      <text x="12" y="25" class="label">人工职责与相关经验</text>
-      <text x="12" y="48" class="sub">职责看复核指纹；经验先查本文件锚点</text>
-      <text x="12" y="68" class="tag">再按 question 或符合条件的文件名补查</text>
+      <text x="12" y="25" class="label">职责与锚点经验</text>
+      <text x="12" y="48" class="sub">职责需复核；路径锚点优先召回</text>
+      <text x="12" y="68" class="tag">定位符仅本地；不随混合检索外发</text>
     </g>
     <g id="node-recall" data-node="recall" class="node read" transform="translate(664 388)">
-      <title>经验检索 · recall · 默认查关键词；启用后加向量，可再重排 · 首行说明检索方式；向量失败退回关键词</title>
+      <title>经验检索 · recall · 锚点优先；混合检索仍可用 · 路径定位符仅本地匹配；模型失败退关键词</title>
       <rect width="260" height="82" rx="8"/>
       <text x="12" y="25" class="label">经验检索 · recall</text>
-      <text x="12" y="48" class="sub">默认查关键词；启用后加向量，可再重排</text>
-      <text x="12" y="68" class="tag">首行说明检索方式；向量失败退回关键词</text>
+      <text x="12" y="48" class="sub">锚点优先；混合检索仍可用</text>
+      <text x="12" y="68" class="tag">路径定位符仅本地匹配；模型失败退关键词</text>
     </g>
     <g id="node-models" data-node="models" class="node model" transform="translate(984 388)">
       <title>进程外模型 · 默认关闭 · 本机：Ollama 算向量，llama-server 重排 · 云端：OpenAI 兼容接口，只用 https</title>
@@ -190,13 +190,13 @@
   </text>
   <path stroke="#c6d6cb" d="M812 621V802"/>
   <text x="828" y="636" class="section">哪些事要先问人？</text>
-  <text class="body" aria-label="助手可直接绑定项目、建索引。意图生效或失效、复核文件职责，要人明确同意后助手才执行。">
-    <tspan x="828" y="663">助手可直接绑定项目、建索引。意图生效或失效、复核文</tspan>
-    <tspan x="828" y="684">件职责，要人明确同意后助手才执行。</tspan>
+  <text class="body" aria-label="CLI review-anchor 需当次明确确认与当前 SHA，并记审计；MCP manage 只读。">
+    <tspan x="828" y="663">CLI review-anchor 需当次明确确认与当前 SHA，并记</tspan>
+    <tspan x="828" y="684">审计；MCP manage 只读。</tspan>
   </text>
-  <text class="body" aria-label="搬库、改默认目录、启用模型、分享、导入和删除也要先问。密钥不经过对话。">
-    <tspan x="828" y="716">搬库、改默认目录、启用模型、分享、导入和删除也要先</tspan>
-    <tspan x="828" y="737">问。密钥不经过对话。</tspan>
+  <text class="body" aria-label="意图生效或失效、职责复核、搬库、启用模型、分享和删除需先问人。密钥不经过对话。">
+    <tspan x="828" y="716">意图生效或失效、职责复核、搬库、启用模型、分享和</tspan>
+    <tspan x="828" y="737">删除需先问人。密钥不经过对话。</tspan>
   </text>
   <text class="body" aria-label="模型地址、模型名和密钥来源只写在用户级配置。每个项目单独启用，同意只对确认过的模型地址有效。">
     <tspan x="828" y="769">模型地址、模型名和密钥来源只写在用户级配置。每个项</tspan>
